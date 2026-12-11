@@ -1,0 +1,136 @@
+{
+  "entries": [
+    {
+      "ownerId": "sample-alice",
+      "playerName": "Alice",
+      "playerTag": "1024",
+      "levelId": "level_1",
+      "turns": 4,
+      "timestamp": 1760000000000,
+      "party": [
+        {
+          "characterId": "hero",
+          "deckCardIds": [
+            "light_slash",
+            "light_slash",
+            "light_slash",
+            "chain_slash",
+            "chain_slash",
+            "plunder_slash",
+            "plunder_slash",
+            "bleed_stab",
+            "bleed_stab",
+            "pierce_through",
+            "charge_slash",
+            "charge_slash"
+          ]
+        },
+        {
+          "characterId": "shield",
+          "deckCardIds": [
+            "guard_block",
+            "guard_block",
+            "guard_block",
+            "breath_stance",
+            "breath_stance",
+            "breath_stance",
+            "heavy_strike",
+            "heavy_strike",
+            "heavy_strike",
+            "counter_stance",
+            "counter_stance",
+            "counter_stance"
+          ]
+        }
+      ]
+    },
+    {
+      "ownerId": "sample-bob",
+      "playerName": "Bob",
+      "playerTag": "7731",
+      "levelId": "level_1",
+      "turns": 6,
+      "timestamp": 1760100000000,
+      "party": [
+        {
+          "characterId": "hero",
+          "deckCardIds": [
+            "light_slash",
+            "light_slash",
+            "light_slash",
+            "chain_slash",
+            "chain_slash",
+            "chain_slash",
+            "plunder_slash",
+            "plunder_slash",
+            "bleed_stab",
+            "bleed_stab",
+            "swift_stab",
+            "charge_slash"
+          ]
+        },
+        {
+          "characterId": "shield",
+          "deckCardIds": [
+            "guard_block",
+            "guard_block",
+            "guard_block",
+            "breath_stance",
+            "breath_stance",
+            "breath_stance",
+            "heavy_strike",
+            "heavy_strike",
+            "heavy_strike",
+            "counter_stance",
+            "counter_stance",
+            "iron_wall"
+          ]
+        }
+      ]
+    },
+    {
+      "ownerId": "sample-alice",
+      "playerName": "Alice",
+      "playerTag": "1024",
+      "levelId": "level_2",
+      "turns": 7,
+      "timestamp": 1760200000000,
+      "party": [
+        {
+          "characterId": "hero",
+          "deckCardIds": [
+            "light_slash",
+            "light_slash",
+            "light_slash",
+            "chain_slash",
+            "chain_slash",
+            "chain_slash",
+            "plunder_slash",
+            "plunder_slash",
+            "bleed_stab",
+            "bleed_stab",
+            "swift_stab",
+            "charge_slash"
+          ]
+        },
+        {
+          "characterId": "shield",
+          "deckCardIds": [
+            "guard_block",
+            "guard_block",
+            "guard_block",
+            "breath_stance",
+            "breath_stance",
+            "breath_stance",
+            "heavy_strike",
+            "heavy_strike",
+            "heavy_strike",
+            "counter_stance",
+            "counter_stance",
+            "iron_wall"
+          ]
+        }
+      ]
+    }
+  ]
+}

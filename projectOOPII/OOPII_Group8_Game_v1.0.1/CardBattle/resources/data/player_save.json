@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "playerName": "Player",
+  "playerTag": "4821",
+  "transferCode": "CB-8F9A-2K7M",
+  "clearedLevels": [],
+  "unlockedCardIds": [
+    "light_slash",
+    "chain_slash",
+    "plunder_slash",
+    "bleed_stab",
+    "pierce_through",
+    "charge_slash",
+    "guard_block",
+    "breath_stance",
+    "heavy_strike",
+    "counter_stance"
+  ],
+  "decks": [
+    {
+      "characterId": "hero",
+      "deckCardIds": [
+        "light_slash",
+        "light_slash",
+        "light_slash",
+        "chain_slash",
+        "chain_slash",
+        "plunder_slash",
+        "plunder_slash",
+        "bleed_stab",
+        "bleed_stab",
+        "pierce_through",
+        "charge_slash",
+        "charge_slash"
+      ]
+    },
+    {
+      "characterId": "shield",
+      "deckCardIds": [
+        "guard_block",
+        "guard_block",
+        "guard_block",
+        "breath_stance",
+        "breath_stance",
+        "breath_stance",
+        "heavy_strike",
+        "heavy_strike",
+        "heavy_strike",
+        "counter_stance",
+        "counter_stance",
+        "counter_stance"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# 忽略 images 子目錄資料，只保留 README.txt
+projectOOPII/**/resources/images/*/*
+!projectOOPII/**/resources/images/*/README.txt
+
+# 忽略編譯輸出與自動化測試產生的日誌目錄
+projectOOPII/**/out/
+projectOOPII/**/test_logs/

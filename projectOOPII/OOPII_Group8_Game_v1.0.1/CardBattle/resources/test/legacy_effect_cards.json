@@ -1,0 +1,124 @@
+{
+  "cards": [
+    {
+      "id": "dodge_step", "name": "閃身", "cost": 1, "iconPath": "cards/dodge_step.png",
+      "dice": [
+        { "type": "EVADE", "min": 3, "max": 6, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "riposte_stance", "name": "迎擊架勢", "cost": 2, "iconPath": "cards/riposte_stance.png",
+      "dice": [
+        { "type": "SLASH", "min": 3, "max": 5, "effectIds": [], "counter": true },
+        { "type": "GUARD", "min": 2, "max": 5, "effectIds": [], "counter": true }
+      ]
+    },
+    {
+      "id": "light_slash", "name": "輕斬", "cost": 1, "iconPath": "cards/light_slash.png",
+      "dice": [
+        { "type": "SLASH", "min": 2, "max": 4, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "chain_slash", "name": "連斬", "cost": 2, "iconPath": "cards/chain_slash.png",
+      "dice": [
+        { "type": "SLASH", "min": 2, "max": 4, "effectIds": [] },
+        { "type": "SLASH", "min": 2, "max": 4, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "plunder_slash", "name": "掠奪斬", "cost": 1, "iconPath": "cards/plunder_slash.png",
+      "dice": [
+        { "type": "SLASH", "min": 2, "max": 4, "effectIds": ["draw_on_hit"] }
+      ]
+    },
+    {
+      "id": "bleed_stab", "name": "放血刺", "cost": 2, "iconPath": "cards/bleed_stab.png",
+      "dice": [
+        { "type": "PIERCE", "min": 2, "max": 5, "effectIds": ["bleed_on_hit"] }
+      ]
+    },
+    {
+      "id": "pierce_through", "name": "貫穿", "cost": 3, "iconPath": "cards/pierce_through.png",
+      "dice": [
+        { "type": "PIERCE", "min": 4, "max": 8, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "charge_slash", "name": "蓄力斬", "cost": 2, "iconPath": "cards/charge_slash.png",
+      "dice": [
+        { "type": "SLASH", "min": 3, "max": 6, "effectIds": ["strength_on_clash_win"] }
+      ]
+    },
+    {
+      "id": "guard_block", "name": "格擋", "cost": 1, "iconPath": "cards/guard_block.png",
+      "dice": [
+        { "type": "GUARD", "min": 3, "max": 6, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "breath_stance", "name": "調息架勢", "cost": 1, "iconPath": "cards/breath_stance.png",
+      "dice": [
+        { "type": "GUARD", "min": 2, "max": 5, "effectIds": ["restore_cost"] }
+      ]
+    },
+    {
+      "id": "heavy_strike", "name": "重擊", "cost": 2, "iconPath": "cards/heavy_strike.png",
+      "dice": [
+        { "type": "BLUNT", "min": 3, "max": 7, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "counter_stance", "name": "反擊架勢", "cost": 2, "iconPath": "cards/counter_stance.png",
+      "dice": [
+        { "type": "GUARD", "min": 2, "max": 5, "effectIds": [] },
+        { "type": "SLASH", "min": 3, "max": 6, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "puppet_swing", "name": "木偶揮擊", "cost": 1, "iconPath": "cards/puppet_swing.png",
+      "dice": [
+        { "type": "SLASH", "min": 2, "max": 5, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "puppet_smash", "name": "木偶重砸", "cost": 2, "iconPath": "cards/puppet_smash.png",
+      "dice": [
+        { "type": "BLUNT", "min": 3, "max": 6, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "puppet_combo", "name": "木偶連擊", "cost": 2, "iconPath": "cards/puppet_combo.png",
+      "dice": [
+        { "type": "BLUNT", "min": 1, "max": 3, "effectIds": [] },
+        { "type": "BLUNT", "min": 1, "max": 3, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "swift_stab", "name": "疾風刺", "cost": 1, "iconPath": "cards/swift_stab.png",
+      "dice": [
+        { "type": "PIERCE", "min": 2, "max": 4, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "iron_wall", "name": "鐵壁", "cost": 2, "iconPath": "cards/iron_wall.png",
+      "dice": [
+        { "type": "GUARD", "min": 4, "max": 8, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "whirl_slash", "name": "迴旋斬", "cost": 3, "iconPath": "cards/whirl_slash.png",
+      "dice": [
+        { "type": "SLASH", "min": 3, "max": 5, "effectIds": [] },
+        { "type": "SLASH", "min": 3, "max": 5, "effectIds": [] },
+        { "type": "SLASH", "min": 3, "max": 5, "effectIds": [] }
+      ]
+    },
+    {
+      "id": "crushing_blow", "name": "粉碎打擊", "cost": 3, "iconPath": "cards/crushing_blow.png",
+      "dice": [
+        { "type": "BLUNT", "min": 5, "max": 9, "effectIds": [] }
+      ]
+    }
+  ]
+}
