@@ -1,5 +1,6 @@
 package server;
 
+import data.JsonFiles;
 import data.CharacterDef;
 import data.DataException;
 import data.DataFingerprint;
@@ -15,12 +16,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Stream;
 
 /**
  * Server 管理介面「遊戲資料 → 編輯」的模型層（不依賴 Swing，ServerAdminCheck 直接測試）。
@@ -260,7 +259,7 @@ public final class DataEditor {
             Path staging = gamedata.resolve(STAGING_DIR);
             try {
                 // 1. 寫到 .staging
-                deleteTree(staging);
+                JsonFiles.deleteTree(staging);
                 Files.createDirectories(staging);
                 for (String f : DataFingerprint.FILES) {
                     Files.writeString(staging.resolve(f), texts.get(f), StandardCharsets.UTF_8);
@@ -325,20 +324,10 @@ public final class DataEditor {
         }
     }
 
-    private static void deleteTree(Path dir) throws IOException {
-        if (!Files.exists(dir)) {
-            return;
-        }
-        try (Stream<Path> s = Files.walk(dir)) {
-            for (Path p : s.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(p);
-            }
-        }
-    }
 
     private static void deleteQuietly(Path dir) {
         try {
-            deleteTree(dir);
+            JsonFiles.deleteTree(dir);
         } catch (IOException e) {
             System.err.println("[Server] 無法刪除暫存資料夾 " + dir + "：" + e.getMessage());
         }

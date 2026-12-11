@@ -170,7 +170,7 @@ public class DataSync {
             throw new DataException("目前的狀態不能同步資料：" + check.status());
         }
         Path staging = dataDir.resolve(STAGING_DIR);
-        deleteTree(staging);
+        JsonFiles.deleteTree(staging);
         Files.createDirectories(staging);
         try {
             List<String> updated = new ArrayList<>();
@@ -201,7 +201,7 @@ public class DataSync {
             writeSyncState(m);
             return new Applied(fresh, save, warnings, backupDir, updated);
         } finally {
-            deleteTree(staging);
+            JsonFiles.deleteTree(staging);
         }
     }
 
@@ -275,7 +275,7 @@ public class DataSync {
         }
         for (Path old : dirs.subList(Math.min(keep, dirs.size()), dirs.size())) {
             try {
-                deleteTree(old);
+                JsonFiles.deleteTree(old);
             } catch (IOException e) {
                 System.err.println("[資料同步] 無法刪除舊備份 " + old + "：" + e.getMessage());
             }
@@ -361,14 +361,4 @@ public class DataSync {
         }
     }
 
-    private static void deleteTree(Path dir) throws IOException {
-        if (!Files.exists(dir)) {
-            return;
-        }
-        try (Stream<Path> s = Files.walk(dir)) {
-            for (Path p : s.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(p);
-            }
-        }
-    }
 }

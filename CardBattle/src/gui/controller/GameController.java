@@ -37,6 +37,26 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
     /** 目前畫面狀態。C 是浮在 A 上面的覆蓋層。 */
     private enum UiState { A, B, C }
 
+    /** 給新手教學的事件（都在 EDT 發出）：玩家做了什麼、戰鬥進行到哪。 */
+    public enum GuideEvent {
+        /** 輪到玩家配置（每回合開始、以及每次配置 / 取消後重新等待輸入）。 */
+        SELECTION_READY,
+        /** 點了我方骰子，進入卡牌配置畫面。 */
+        STATE_B_OPENED,
+        /** 在配置畫面選了一張牌。 */
+        CARD_SELECTED,
+        /** 選好目標，送出配置。 */
+        ASSIGNED,
+        /** 在配置畫面按右鍵取消、回到全局畫面。 */
+        CANCELLED,
+        /** 按下開始交鋒。 */
+        CLASH_STARTED,
+        /** 戰鬥結束。 */
+        FINISHED
+    }
+
+    private Consumer<GuideEvent> guide = e -> { };
+
     private final GameScreen screen;
     private final StateAPanel stateA;
     private final StateBPanel stateB;
@@ -134,6 +154,16 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         retreatHandler.run();
     }
 
+    /** 新手教學訂閱戰鬥事件；null = 取消訂閱。 */
+    public void setGuideListener(Consumer<GuideEvent> listener) {
+        this.guide = listener == null ? e -> { } : listener;
+    }
+
+    /** 新手教學讀取盤面用：只有輪到玩家輸入時（Model 不會變動）才回傳戰鬥，其他時候回傳 null。 */
+    public BattleContext contextWhileAwaiting() {
+        return awaitingInput && !disposed ? context : null;
+    }
+
     /** 這場戰鬥目前的回合數（戰鬥結束後即為總回合數）。 */
     /** 這場戰鬥的 seed（寫進重播紀錄）。 */
     public long getSeed() {
@@ -211,6 +241,7 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         stateA.showCombatLogView();
         awaitingInput = true;
         stateA.setStartEnabled(uiState == UiState.A);
+        guide.accept(GuideEvent.SELECTION_READY);
     }
 
     /**
@@ -253,6 +284,7 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
             }
             refreshStateA(context);                 // 戰鬥已結束，Model 不會再變動，可以安全顯示最終狀態
             stateA.showCombatLogView();
+            guide.accept(GuideEvent.FINISHED);
             onBattleFinished.accept(result);
         };
         if (clashPending) {                         // 最後一回合的交鋒也要演完才顯示結果
@@ -277,6 +309,7 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         stateA.showClashPlan(context);              // 把「結算前」的預期交鋒拍成快照（時間軸列會當作狀態 D 的標題）
         screen.prepareCinema(ClashCinemaPanel.snapshot(context, c -> iconPaths.getOrDefault(c, "")));   // 卡牌資訊、血量也在 Model 變動前拍好快照
         clashPending = true;
+        guide.accept(GuideEvent.CLASH_STARTED);
         commandSource.post("confirm");
     }
 
@@ -289,6 +322,7 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         stateB.open(context, die);
         screen.showStateB();
         uiState = UiState.B;
+        guide.accept(GuideEvent.STATE_B_OPENED);
     }
 
     /** 右鍵點擊「已裝載」的我方速度骰子 -> 送出 cancel 指令讓它恢復空載（Model 本來就支援，GUI 只是送指令）。 */
@@ -361,7 +395,15 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         screen.showStateA();
         uiState = UiState.A;
         stateA.setStartEnabled(false);
+        guide.accept(GuideEvent.ASSIGNED);
         commandSource.post(command);                // 例如：set 勇者.P2 1 木偶A.E1
+    }
+
+    @Override
+    public void onCardSelected(Card card) {
+        if (uiState == UiState.B && card != null) {
+            guide.accept(GuideEvent.CARD_SELECTED);
+        }
     }
 
     /** 右鍵取消 -> 不送出任何指令，直接退回狀態 A。 */
@@ -372,6 +414,7 @@ public class GameController implements StateAPanel.Listener, StateBPanel.Listene
         }
         screen.showStateA();
         uiState = UiState.A;
+        guide.accept(GuideEvent.CANCELLED);
     }
 
     /** 指令中的骰子寫法：「角色名.骰子編號」（與 Console 版相同，可唯一指出一顆骰子）。 */

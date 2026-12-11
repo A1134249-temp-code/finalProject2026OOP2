@@ -116,10 +116,6 @@ public final class ResourceManager {
         return cache.size();
     }
 
-    public synchronized void clearCache() {
-        cache.clear();
-    }
-
     // ------------------------------------------------------------------
     private static String key(String path, int w, int h) {
         return path.trim().replace('\\', '/') + "@" + w + "x" + h;

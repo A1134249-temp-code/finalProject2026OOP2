@@ -22,7 +22,15 @@ public final class TargetingResolver {
 
     /** @return 這次判定產生的說明訊息（用於預覽） */
     public static List<String> resolve(List<SpeedDice> allyDice, List<SpeedDice> enemyDice) {
-        List<String> events = new ArrayList<>();
+        return resolve(allyDice, enemyDice, true);
+    }
+
+    /**
+     * describe = false 時只設定目標、不組說明訊息（回傳空清單）：訊息只有戰鬥紀錄會用，
+     * 不記錄的戰鬥（Server 重播驗證、批次模擬）不必花時間組字串。目標判定的結果完全相同。
+     */
+    public static List<String> resolve(List<SpeedDice> allyDice, List<SpeedDice> enemyDice, boolean describe) {
+        List<String> events = describe ? new ArrayList<>() : null;
 
         for (SpeedDice e : enemyDice) {
             e.setTargetDice(e.isLoaded() ? e.getDeclaredTarget() : null);
@@ -42,7 +50,7 @@ public final class TargetingResolver {
 
             // 規則五：目標是空載骰子，沒有攻擊可攔，只能單方面攻擊
             if (!e.isLoaded()) {
-                events.add(p.describe() + " 指向空載的 " + e.describe() + "：將對其發動單方面攻擊。");
+                if (events != null) events.add(p.describe() + " 指向空載的 " + e.describe() + "：將對其發動單方面攻擊。");
                 continue;
             }
 
@@ -51,10 +59,10 @@ public final class TargetingResolver {
                 SpeedDice old = e.getTargetDice();
                 e.setTargetDice(p);
                 if (old != p) {
-                    events.add(p.describe() + " 直接應戰 " + e.describe() + "：" + e.getFullLabel()
+                    if (events != null) events.add(p.describe() + " 直接應戰 " + e.describe() + "：" + e.getFullLabel()
                             + " 重新鎖定 " + p.getFullLabel() + " 並拼點。" + demoteNote(old, e));
                 } else {
-                    events.add(p.describe() + " 直接應戰 " + e.describe() + "：雙方鎖定，將進行拼點。");
+                    if (events != null) events.add(p.describe() + " 直接應戰 " + e.describe() + "：雙方鎖定，將進行拼點。");
                 }
                 continue;
             }
@@ -63,17 +71,17 @@ public final class TargetingResolver {
             if (p.getSpeed() > e.getSpeed()) {
                 SpeedDice old = e.getTargetDice();
                 e.setTargetDice(p);
-                events.add(p.describe() + " 攔截 " + e.describe() + " 成功：" + e.getFullLabel() + " 的目標由 "
+                if (events != null) events.add(p.describe() + " 攔截 " + e.describe() + " 成功：" + e.getFullLabel() + " 的目標由 "
                         + (old == null ? "無" : old.getFullLabel()) + " 轉移到 " + p.getFullLabel() + "，將拼點。"
                         + demoteNote(old, e));
             } else {
-                events.add(p.describe() + " 攔截 " + e.describe() + " 失敗（速度必須嚴格大於對方）："
+                if (events != null) events.add(p.describe() + " 攔截 " + e.describe() + " 失敗（速度必須嚴格大於對方）："
                         + e.getFullLabel() + " 仍指向 "
                         + (e.getTargetDice() == null ? "無" : e.getTargetDice().getFullLabel())
                         + "，" + p.getFullLabel() + " 只能單方面攻擊。");
             }
         }
-        return events;
+        return events == null ? List.of() : events;
     }
 
     /** 被搶走目標的舊骰子：若它原本正在和 e 拼點，則降級為單方面攻擊；否則只是變安全。 */

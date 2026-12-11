@@ -68,9 +68,16 @@ public final class ServerConsole {
 
     private final Launch launch;
     private final EventLog log = new EventLog();
+    // 事件很多時（多個 Client 同時連線）不要每筆都重組整個日誌：先標記，最多每 200 ms 刷新一次
+    private final java.util.concurrent.atomic.AtomicBoolean logDirty = new java.util.concurrent.atomic.AtomicBoolean();
+    private final javax.swing.Timer logTimer = new javax.swing.Timer(200, e -> {
+        if (logDirty.getAndSet(false)) {
+            refreshLog();
+        }
+    });
     private final Consumer<ServerEvent> listener = e -> {
         log.add(e);
-        SwingUtilities.invokeLater(this::refreshLog);
+        logDirty.set(true);
     };
     private GameServer server;
 
@@ -130,6 +137,7 @@ public final class ServerConsole {
                 System.exit(0);
             }
         });
+        logTimer.start();
         tabs.setBackground(Theme.BG);
         tabs.addTab("總覽", overviewTab());
         tabs.addTab("事件日誌", logTab());

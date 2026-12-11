@@ -355,8 +355,10 @@ public class ClashState implements BattleState {
         }
         CombatDice da = a.dice();
         CombatDice db = b.dice();
-        ctx.log(String.format("  %s[%s] 擲出 %d   vs   %s[%s] 擲出 %d%s",
-                a.actor().label(), da.label(), ra, b.actor().label(), db.label(), rb, notes(a) + notes(b)));
+        if (ctx.isLogging()) {
+            ctx.log(String.format("  %s[%s] 擲出 %d   vs   %s[%s] 擲出 %d%s",
+                    a.actor().label(), da.label(), ra, b.actor().label(), db.label(), rb, notes(a) + notes(b)));
+        }
 
         // 策略決定「互不構成傷害」（閃避遇上防禦型骰子）：不論點數，雙方直接消耗
         if (da.strategy().neutralWith(db.strategy()) || db.strategy().neutralWith(da.strategy())) {
@@ -402,8 +404,10 @@ public class ClashState implements BattleState {
             int layers = owner.getBleed();
             if (layers > 0) {
                 int damage = owner.triggerBleed();
-                ctx.log(String.format("  ~ [%s] 流血發作，受到 %d 點傷害，剩餘 HP %d/%d（流血 %d -> %d）",
-                        owner.getName(), damage, owner.getHp(), owner.getMaxHp(), layers, owner.getBleed()));
+                if (ctx.isLogging()) {
+                    ctx.log(String.format("  ~ [%s] 流血發作，受到 %d 點傷害，剩餘 HP %d/%d（流血 %d -> %d）",
+                            owner.getName(), damage, owner.getHp(), owner.getMaxHp(), layers, owner.getBleed()));
+                }
                 if (!owner.isAlive()) {
                     ctx.log("  ~ " + owner.getName() + " 因流血倒下，這顆骰子作廢。");
                     return -1;
@@ -444,12 +448,14 @@ public class ClashState implements BattleState {
         }
         int actual = victim.takeDamage(damage);
 
-        double resist = victim.getResistance(cd.strategy().type());
-        String extra = dodged ? ", 被閃避" : reduction > 0 ? ", 防禦減免 " + reduction : "";
-        ctx.log(String.format("  -> %s 的%s (骰子 %d, %s倍率 x%.2f%s) 對 %s 造成 %d 點傷害，剩餘 HP %d/%d",
-                attacker.actor().label(), cd.strategy().name(), roll,
-                cd.strategy().type().getDisplayName(), resist, extra,
-                victim.getName(), actual, victim.getHp(), victim.getMaxHp()));
+        if (ctx.isLogging()) {
+            double resist = victim.getResistance(cd.strategy().type());
+            String extra = dodged ? ", 被閃避" : reduction > 0 ? ", 防禦減免 " + reduction : "";
+            ctx.log(String.format("  -> %s 的%s (骰子 %d, %s倍率 x%.2f%s) 對 %s 造成 %d 點傷害，剩餘 HP %d/%d",
+                    attacker.actor().label(), cd.strategy().name(), roll,
+                    cd.strategy().type().getDisplayName(), resist, extra,
+                    victim.getName(), actual, victim.getHp(), victim.getMaxHp()));
+        }
 
         if (actual <= 0) {   // 確實造成傷害才觸發命中
             return;

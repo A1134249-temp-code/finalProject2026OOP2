@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 全 GUI 共用的「Wireframe（線框）極簡風」配色與字型。
@@ -67,8 +69,14 @@ public final class Theme {
         return FAMILY;
     }
 
+    // Font、BasicStroke 都是不可變物件，大量在 paintComponent 裡取用（動畫每 16 ms 一次），所以快取起來共用
+    private static final Map<Long, Font> FONTS = new ConcurrentHashMap<>();
+    private static final Map<Float, BasicStroke> STROKES = new ConcurrentHashMap<>();
+    private static final Map<Float, BasicStroke> DASHED = new ConcurrentHashMap<>();
+
     public static Font font(int style, float size) {
-        return new Font(FAMILY, style, 12).deriveFont(style, size);
+        long key = ((long) style << 32) | Float.floatToIntBits(size);
+        return FONTS.computeIfAbsent(key, k -> new Font(FAMILY, style, 12).deriveFont(style, size));
     }
 
     public static void aa(Graphics2D g) {
@@ -88,11 +96,12 @@ public final class Theme {
     }
 
     public static BasicStroke solid(float width) {
-        return new BasicStroke(width);
+        return STROKES.computeIfAbsent(width, BasicStroke::new);
     }
 
     public static BasicStroke dashed(float width) {
-        return new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{4f, 3f}, 0f);
+        return DASHED.computeIfAbsent(width,
+                w -> new BasicStroke(w, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{4f, 3f}, 0f));
     }
 
     /** 文字太長時以「…」截斷。 */
@@ -104,11 +113,17 @@ public final class Theme {
             return text;
         }
         String ellipsis = "…";
-        int end = text.length();
-        while (end > 0 && fm.stringWidth(text.substring(0, end) + ellipsis) > maxWidth) {
-            end--;
+        int lo = 0;                     // 二分搜尋「加上…之後放得下」的最長前綴（寬度隨長度遞增），結果和逐字縮短相同
+        int hi = text.length() - 1;     // 整段放不下，所以最多保留 length-1 個字
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (fm.stringWidth(text.substring(0, mid) + ellipsis) <= maxWidth) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
-        return text.substring(0, end) + ellipsis;
+        return text.substring(0, lo) + ellipsis;
     }
 
     /** 依寬度自動換行（中文逐字斷行，並保留 \n）。 */

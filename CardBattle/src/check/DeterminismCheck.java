@@ -121,7 +121,7 @@ public class DeterminismCheck {
 
     public static void main(String[] args) throws IOException {
         checker = new Checker("DeterminismCheck", args);
-        GameData data = DataLoader.load(TestEnv.REAL_DATA);
+        GameData data = DataLoader.load(TestEnv.TEST_DATA);
         List<PartyMember> party = data.partySnapshot(data.newPlayerSave(new Random(1)));
         replayConsistency(data, party);
         regretSteps(data, party);

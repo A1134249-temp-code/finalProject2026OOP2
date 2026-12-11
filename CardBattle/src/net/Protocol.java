@@ -80,7 +80,7 @@ public final class Protocol {
     private Protocol() {
     }
 
-    /** 讀一行；連線已結束回傳 null；超過上限丟 IOException。 */
+    /** 讀一行；連線已結束回傳 null；超過上限丟 IOException。逐 byte 讀取，呼叫端要傳入有緩衝的串流。 */
     public static String readLine(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream(256);
         int b;

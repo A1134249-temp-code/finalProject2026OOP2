@@ -15,6 +15,7 @@ import net.Protocol;
 import net.ServerEndpoint;
 import net.ServerRejectedException;
 
+import java.io.BufferedInputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -229,7 +230,8 @@ public final class GameServer implements Closeable {
         stats.connectionOpened();
         try (socket) {
             socket.setSoTimeout(options.idleTimeoutMs());
-            InputStream in = socket.getInputStream();
+            // 加緩衝：Protocol.readLine 一次讀 1 byte，直接讀 socket 會變成每個 byte 一次系統呼叫
+            InputStream in = new BufferedInputStream(socket.getInputStream());
             OutputStream out = socket.getOutputStream();
             String line;
             while (running && (line = Protocol.readLine(in)) != null) {
