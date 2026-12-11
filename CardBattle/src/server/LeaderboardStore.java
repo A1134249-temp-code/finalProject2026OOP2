@@ -8,9 +8,7 @@ import data.LeaderboardService;
 import data.TransferCodes;
 import net.ServerRejectedException;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -44,11 +42,7 @@ public class LeaderboardStore implements LeaderboardService {
             } catch (DataException | ClassCastException e) {
                 entries.clear();
                 System.err.println("[Server] 排行榜檔案無法讀取，已當作空榜單：" + e.getMessage());
-                try {
-                    Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-                } catch (java.io.IOException ignored) {
-                    // 備份失敗不影響 Server
-                }
+                JsonFiles.moveAside(file);                  // 備份失敗不影響 Server
             }
         }
         for (LeaderboardEntry e : entries) {
@@ -151,9 +145,13 @@ public class LeaderboardStore implements LeaderboardService {
     public synchronized List<LeaderboardEntry> entries(String levelId) {
         return entries.stream()
                 .filter(e -> e.levelId().equals(levelId))
-                .sorted(Comparator.comparingInt(LeaderboardEntry::turns).thenComparingLong(LeaderboardEntry::timestamp))
+                .sorted(RANKING)
                 .toList();
     }
+
+    /** 名次：回合數少的在前，同回合先達成的在前。 */
+    private static final Comparator<LeaderboardEntry> RANKING =
+            Comparator.comparingInt(LeaderboardEntry::turns).thenComparingLong(LeaderboardEntry::timestamp);
 
     /** 全部紀錄筆數。 */
     public synchronized int size() {
@@ -174,10 +172,7 @@ public class LeaderboardStore implements LeaderboardService {
 
     @Override
     public synchronized Board query(String levelId, int limit, String transferCode) {
-        List<LeaderboardEntry> sorted = entries.stream()
-                .filter(e -> e.levelId().equals(levelId))
-                .sorted(Comparator.comparingInt(LeaderboardEntry::turns).thenComparingLong(LeaderboardEntry::timestamp))
-                .toList();
+        List<LeaderboardEntry> sorted = entries(levelId);
         int rank = 0;
         LeaderboardEntry mine = null;
         if (TransferCodes.isValid(transferCode)) {

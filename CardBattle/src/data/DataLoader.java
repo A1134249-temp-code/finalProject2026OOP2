@@ -107,7 +107,9 @@ public final class DataLoader {
         List<LevelDef> levels = parseLevels(levelsRoot);
         GameData data = new GameData(cards, characters, levels, cf.defaultDeck(),
                 cf.starterCards() != null ? cf.starterCards() : List.copyOf(new LinkedHashSet<>(cf.defaultDeck())));
-        data.setLoadWarnings(validate(data, cards, characters, levels));
+        List<String> warnings = new ArrayList<>(validate(data, cards, characters, levels));
+        warnings.addAll(starterDuplicateWarnings(cf.starterCards()));
+        data.setLoadWarnings(warnings);
         // 讀檔時順便計算正規化指紋
         java.util.Map<String, String> hashes = new java.util.LinkedHashMap<>();
         hashes.put(CARDS_FILE, DataFingerprint.ofParsed(cardsRoot));
@@ -115,6 +117,28 @@ public final class DataLoader {
         hashes.put(LEVELS_FILE, DataFingerprint.ofParsed(levelsRoot));
         data.setFingerprints(hashes);
         return data;
+    }
+
+    /**
+     * starterCards 是「一開始就能用的卡」清單，每種卡寫一次即可，重複的項目在 GameData 會被合併。
+     * 出現重複通常代表把 defaultDeck（有張數的牌組）貼成了卡池，所以只警告、不擋載入。
+     */
+    private static List<String> starterDuplicateWarnings(List<String> starterCards) {
+        if (starterCards == null) {
+            return List.of();
+        }
+        Set<String> seen = new HashSet<>();
+        Set<String> repeated = new LinkedHashSet<>();
+        for (String id : starterCards) {
+            if (!seen.add(id)) {
+                repeated.add(id);
+            }
+        }
+        if (repeated.isEmpty()) {
+            return List.of();
+        }
+        return List.of(CHARACTERS_FILE + ": starterCards 有重複的卡牌 " + repeated
+                + "（starterCards 是卡池，每種卡寫一次即可，重複的會被合併；如果是把 defaultDeck 貼過來，請確認卡池內容）");
     }
 
     private static Object readJson(Path file) {
@@ -697,12 +721,9 @@ public final class DataLoader {
     }
 
     private static void backupBroken(Path file, List<String> warnings) {
-        try {
-            Path backup = file.resolveSibling(file.getFileName() + ".broken");
-            Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
+        Path backup = JsonFiles.moveAside(file);        // 備份失敗不影響遊戲
+        if (backup != null) {
             warnings.add("原存檔已另存為 " + backup.getFileName());
-        } catch (IOException ignored) {
-            // 備份失敗不影響遊戲
         }
     }
 

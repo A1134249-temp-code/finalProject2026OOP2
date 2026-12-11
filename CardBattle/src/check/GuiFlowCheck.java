@@ -1243,7 +1243,7 @@ public class GuiFlowCheck {
             check(bad == -1, "Theme 字型（" + family + "）能顯示 ◆★- （canDisplayUpTo = " + bad + "）");
         }
 
-        data.GameData gd = data.DataLoader.load(TestEnv.REAL_DATA);
+        data.GameData gd = data.DataLoader.load(TestEnv.TEST_DATA);
         gui.scene.CardTile plunderTile = new gui.scene.CardTile(gd.card("plunder_slash"));
         gui.scene.CardTile breathTile = new gui.scene.CardTile(gd.card("breath_stance"));
         check(plunderTile.lines().equals(List.of("攻擊（斬擊） 2~4", "  - 命中時：抽 1 張牌")),

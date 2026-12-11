@@ -35,16 +35,6 @@ public final class TransferCodes {
 
     /** 繼承碼的單向雜湊（取前 16 個十六進位字元）。排行榜以此辨識「同一位玩家」，不外流繼承碼本身。 */
     public static String ownerId(String code) {
-        try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(code.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 8; i++) {
-                sb.append(String.format("%02x", h[i]));
-            }
-            return sb.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return DataFingerprint.sha256(code).substring(0, 16);
     }
 }

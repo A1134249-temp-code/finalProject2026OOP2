@@ -24,7 +24,7 @@ import java.util.function.Predicate;
 /** 動態節點樹畫布：依 {@link LevelTreeLayout} 的座標在 paintComponent 畫出節點與分支連線。已解鎖 = 黑色實線框，未解鎖 = 灰色虛線框。 */
 public class NodeTreeCanvas extends JComponent {
 
-    public static final int NODE_W = 170, NODE_H = 62, H_GAP = 40, V_GAP = 56, MARGIN = 30;
+    public static final int NODE_W = 130, NODE_H = 62, H_GAP = 12, V_GAP = 56, MARGIN = 10;
 
     private LevelTreeLayout layout = new LevelTreeLayout(List.of());
     private Set<String> cleared = Set.of();
@@ -95,10 +95,14 @@ public class NodeTreeCanvas extends JComponent {
         return new Dimension(w, h);
     }
 
-    /** 節點矩形（畫布座標）：x 依 fx 均分整個畫布寬度，y 依 tier。檢查程式也用它來模擬點擊。 */
+    /**
+     * 節點矩形（畫布座標）：x 依 fx 均分整個畫布寬度，y 依 tier。檢查程式也用它來模擬點擊。
+     * 均分的間距放不下節點時（同一層節點多、視窗窄），改成以中心往兩側、間距 NODE_W + H_GAP 排開，節點不會互相重疊。
+     */
     public Rectangle rectOf(LevelTreeLayout.Node n) {
         int w = Math.max(getWidth(), getPreferredSize().width);
-        int cx = (int) Math.round(n.fx() * w);
+        double step = Math.max(w / (n.tierSize() + 1.0), NODE_W + H_GAP);      // 放得下時 = fx * w，結果與原本相同
+        int cx = (int) Math.round(w / 2.0 + (n.index() - (n.tierSize() - 1) / 2.0) * step);
         return new Rectangle(cx - NODE_W / 2, MARGIN + n.tier() * (NODE_H + V_GAP), NODE_W, NODE_H);
     }
 

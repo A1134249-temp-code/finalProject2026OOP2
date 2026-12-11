@@ -5,9 +5,10 @@
       "prerequisites": [],
       "enemies": [
         { "characterId": "puppet", "name": "木偶A" },
-        { "characterId": "puppet", "name": "木偶B" }
+        { "characterId": "puppet_small", "name": "小木偶B" }
       ],
-      "rewardCardIds": ["swift_stab"]
+      "rewardCardIds": ["swift_stab"],
+      "rewardCharacterIds": ["archer"]
     },
     {
       "id": "level_2", "name": "木偶訓練 II",
@@ -17,24 +18,25 @@
         { "characterId": "puppet", "name": "木偶B" },
         { "characterId": "puppet", "name": "木偶C" }
       ],
-      "rewardCardIds": ["iron_wall"]
+      "rewardCardIds": ["iron_wall", "dodge_step"]
     },
     {
       "id": "level_3", "name": "重擊木偶",
       "prerequisites": ["level_1"],
       "enemies": [
         { "characterId": "puppet_heavy", "name": "木偶A" },
-        { "characterId": "puppet_heavy", "name": "木偶B" }
+        { "characterId": "puppet_heavy", "name": "木偶B" },
+        { "characterId": "puppet_small", "name": "小木偶C" }
       ],
-      "rewardCardIds": ["crushing_blow"]
+      "rewardCardIds": ["crushing_blow", "war_cry"]
     },
     {
       "id": "level_4", "name": "木偶軍團",
       "prerequisites": ["level_2", "level_3"],
       "waves": [
         [
-          { "characterId": "puppet", "name": "木偶A" },
-          { "characterId": "puppet", "name": "木偶B" }
+          { "characterId": "puppet_small", "name": "小木偶A" },
+          { "characterId": "puppet_small", "name": "小木偶B" }
         ],
         [
           { "characterId": "puppet", "name": "木偶A" },
@@ -42,7 +44,64 @@
           { "characterId": "puppet", "name": "木偶C" }
         ]
       ],
-      "rewardCardIds": ["whirl_slash"]
+      "rewardCardIds": ["whirl_slash", "riposte_stance"],
+      "rewardCharacterIds": ["berserker"]
+    },
+    {
+      "id": "level_5", "name": "盾陣",
+      "prerequisites": ["level_3"],
+      "enemies": [
+        { "characterId": "puppet_guard", "name": "盾木偶A" },
+        { "characterId": "puppet_guard", "name": "盾木偶B" },
+        { "characterId": "puppet_heavy", "name": "重擊木偶C" }
+      ],
+      "rewardCardIds": ["suppress_blow", "concuss_hammer"]
+    },
+    {
+      "id": "level_6", "name": "荊棘林",
+      "prerequisites": ["level_2"],
+      "enemies": [
+        { "characterId": "puppet_thorn", "name": "荊棘木偶A" },
+        { "characterId": "puppet_thorn", "name": "荊棘木偶B" },
+        { "characterId": "puppet", "name": "木偶C" }
+      ],
+      "rewardCardIds": ["reap_slash", "feint_stab"]
+    },
+    {
+      "id": "level_7", "name": "木偶隊長",
+      "prerequisites": ["level_4", ["level_5", "level_6"]],
+      "waves": [
+        [
+          { "characterId": "puppet_guard", "name": "盾木偶A" },
+          { "characterId": "puppet_thorn", "name": "荊棘木偶B" }
+        ],
+        [
+          { "characterId": "puppet_captain", "name": "木偶隊長" },
+          { "characterId": "puppet_small", "name": "小木偶A" },
+          { "characterId": "puppet_guard", "name": "盾木偶B" }
+        ]
+      ],
+      "rewardCardIds": ["gale_flurry", "toxic_mist"]
+    },
+    {
+      "id": "level_8", "name": "木偶王座",
+      "prerequisites": ["level_7", "level_5", "level_6"],
+      "waves": [
+        [
+          { "characterId": "puppet_thorn", "name": "荊棘木偶A" },
+          { "characterId": "puppet_thorn", "name": "荊棘木偶B" }
+        ],
+        [
+          { "characterId": "puppet_heavy", "name": "重擊木偶A" },
+          { "characterId": "puppet_guard", "name": "盾木偶B" },
+          { "characterId": "puppet_heavy", "name": "重擊木偶C" }
+        ],
+        [
+          { "characterId": "puppet_captain", "name": "木偶隊長" },
+          { "characterId": "puppet_thorn", "name": "荊棘木偶A" },
+          { "characterId": "puppet_small", "name": "小木偶B" }
+        ]
+      ]
     }
   ]
 }

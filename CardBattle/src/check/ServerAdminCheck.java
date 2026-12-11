@@ -61,7 +61,7 @@ public class ServerAdminCheck {
     public static void main(String[] args) throws Exception {
         checker = new Checker("ServerAdminCheck", args);
         System.setProperty("java.awt.headless", "true");
-        GameData data = DataLoader.load(TestEnv.REAL_DATA);
+        GameData data = DataLoader.load(TestEnv.TEST_DATA);
         eventsAndStats(data);
         guiFallback(data);
         model(data);
@@ -87,9 +87,9 @@ public class ServerAdminCheck {
         String md = Files.readString(DATA_FORMAT_MANUAL, StandardCharsets.UTF_8);
         List<String[]> examples = jsonExamples(md);
         Map<String, String> base = Map.of(
-                "cards.json", Files.readString(TestEnv.REAL_DATA.resolve("cards.json"), StandardCharsets.UTF_8),
-                "characters.json", Files.readString(TestEnv.REAL_DATA.resolve("characters.json"), StandardCharsets.UTF_8),
-                "levels.json", Files.readString(TestEnv.REAL_DATA.resolve("levels.json"), StandardCharsets.UTF_8));
+                "cards.json", Files.readString(TestEnv.TEST_DATA.resolve("cards.json"), StandardCharsets.UTF_8),
+                "characters.json", Files.readString(TestEnv.TEST_DATA.resolve("characters.json"), StandardCharsets.UTF_8),
+                "levels.json", Files.readString(TestEnv.TEST_DATA.resolve("levels.json"), StandardCharsets.UTF_8));
         for (String kind : List.of("cards", "characters", "levels")) {
             check(examples.stream().anyMatch(e -> e[0].equals(kind)), "有 " + kind + " 的範例");
         }

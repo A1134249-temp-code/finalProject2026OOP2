@@ -2,6 +2,7 @@ package net;
 
 import data.Json;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -44,7 +45,7 @@ public class SocketClient {
             socket.connect(new InetSocketAddress(endpoint.host(), endpoint.port()), connectTimeoutMs);
             socket.setSoTimeout(readTimeoutMs);
             OutputStream out = socket.getOutputStream();
-            InputStream in = socket.getInputStream();
+            InputStream in = new BufferedInputStream(socket.getInputStream());   // readLine 逐 byte 讀，要有緩衝
             Protocol.writeLine(out, request);
             String line = Protocol.readLine(in);
             if (line == null) {

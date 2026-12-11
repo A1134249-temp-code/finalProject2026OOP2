@@ -1,0 +1,48 @@
+{
+  "levels": [
+    {
+      "id": "level_1", "name": "木偶訓練 I",
+      "prerequisites": [],
+      "enemies": [
+        { "characterId": "puppet", "name": "木偶A" },
+        { "characterId": "puppet", "name": "木偶B" }
+      ],
+      "rewardCardIds": ["swift_stab"]
+    },
+    {
+      "id": "level_2", "name": "木偶訓練 II",
+      "prerequisites": ["level_1"],
+      "enemies": [
+        { "characterId": "puppet", "name": "木偶A" },
+        { "characterId": "puppet", "name": "木偶B" },
+        { "characterId": "puppet", "name": "木偶C" }
+      ],
+      "rewardCardIds": ["iron_wall"]
+    },
+    {
+      "id": "level_3", "name": "重擊木偶",
+      "prerequisites": ["level_1"],
+      "enemies": [
+        { "characterId": "puppet_heavy", "name": "木偶A" },
+        { "characterId": "puppet_heavy", "name": "木偶B" }
+      ],
+      "rewardCardIds": ["crushing_blow"]
+    },
+    {
+      "id": "level_4", "name": "木偶軍團",
+      "prerequisites": ["level_2", "level_3"],
+      "waves": [
+        [
+          { "characterId": "puppet", "name": "木偶A" },
+          { "characterId": "puppet", "name": "木偶B" }
+        ],
+        [
+          { "characterId": "puppet", "name": "木偶A" },
+          { "characterId": "puppet_heavy", "name": "木偶B" },
+          { "characterId": "puppet", "name": "木偶C" }
+        ]
+      ],
+      "rewardCardIds": ["whirl_slash"]
+    }
+  ]
+}

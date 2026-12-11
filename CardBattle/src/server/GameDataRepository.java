@@ -60,6 +60,7 @@ public final class GameDataRepository {
     private final Path versionsDir;
     private volatile Snapshot current;
     private final Map<String, GameData> cache = new LinkedHashMap<>(4, 0.75f, true);
+    private volatile VersionCache versionCache;
 
     /** 建立時就載入一次；失敗直接丟 DataException（伺服器啟動失敗並提示路徑）。 */
     public GameDataRepository(Path dataDir, Path versionsDir) {
@@ -101,7 +102,6 @@ public final class GameDataRepository {
         return dataDir;
     }
 
-    /** 重新讀取 gamedata/：成功才替換（並建立版本快照），失敗維持舊版。 */
     /**
      * 以「資料倉儲的鎖」執行一段工作（與 {@link #reload()} 同一把鎖）。管理介面的編輯器在套用時使用：
      * 從檢查磁碟、寫入、逐檔替換到重新載入，整段期間不會有另一個 reload 讀到「一部分新、一部分舊」的檔案。
@@ -149,8 +149,25 @@ public final class GameDataRepository {
     }
 
     // ------------------------------------------------------------------ 版本資訊
-    /** 保留中的版本（依最後一次上線新到舊）。 */
+    /**
+     * 保留中的版本（依最後一次上線新到舊）。manifest 請求與管理介面每秒都會用到，所以快取起來：
+     * 這個類別自己寫入版本資料夾後會清掉快取；外部新增 / 刪除資料夾會改變 versionsDir 的修改時間，也會重讀。
+     */
     public List<VersionInfo> versions() {
+        long stamp = mtime(versionsDir);
+        VersionCache c = versionCache;
+        if (c != null && c.stamp() == stamp) {
+            return c.list();
+        }
+        List<VersionInfo> list = List.copyOf(scanVersions());
+        versionCache = new VersionCache(stamp, list);
+        return list;
+    }
+
+    private record VersionCache(long stamp, List<VersionInfo> list) {
+    }
+
+    private List<VersionInfo> scanVersions() {
         List<VersionInfo> out = new ArrayList<>();
         if (!Files.isDirectory(versionsDir)) {
             return out;
@@ -305,7 +322,7 @@ public final class GameDataRepository {
             } else {
                 Path tmp = versionsDir.resolve(dir.getFileName() + ".tmp");
                 if (Files.exists(tmp)) {
-                    deleteTree(tmp);
+                    JsonFiles.deleteTree(tmp);
                 }
                 Files.createDirectories(tmp);
                 for (String name : DataFingerprint.FILES) {
@@ -321,10 +338,11 @@ public final class GameDataRepository {
                 writeMeta(tmp, new VersionInfo(dir.getFileName().toString(), s.version(), seq, now, source, restoredFrom,
                         summary, note == null ? "" : note.trim(), List.of(act)));
                 if (Files.exists(dir)) {
-                    deleteTree(dir);                       // 沒有 meta.json 又讀不出來的殘留資料夾
+                    JsonFiles.deleteTree(dir);                       // 沒有 meta.json 又讀不出來的殘留資料夾
                 }
                 Files.move(tmp, dir);
             }
+            versionCache = null;                           // 改寫 meta.json 不一定會改變 versionsDir 的修改時間
             List<VersionInfo> sorted = versions();
             String keep = dir.getFileName().toString();
             int kept = 0;
@@ -333,10 +351,12 @@ public final class GameDataRepository {
                     kept++;
                     continue;
                 }
-                deleteTree(versionsDir.resolve(v.name()));
+                JsonFiles.deleteTree(versionsDir.resolve(v.name()));
             }
         } catch (IOException | DataException e) {
             System.err.println("[Server] 無法建立資料版本快照：" + e.getMessage());
+        } finally {
+            versionCache = null;
         }
     }
 
@@ -428,6 +448,8 @@ public final class GameDataRepository {
             }
         } catch (IOException | DataException e) {
             System.err.println("[Server] 舊版本資料夾補上版本資訊失敗：" + e.getMessage());
+        } finally {
+            versionCache = null;
         }
     }
 
@@ -439,14 +461,4 @@ public final class GameDataRepository {
         }
     }
 
-    private static void deleteTree(Path dir) throws IOException {
-        List<Path> paths;
-        try (Stream<Path> s = Files.walk(dir)) {
-            paths = new ArrayList<>(s.toList());
-        }
-        paths.sort(Comparator.reverseOrder());
-        for (Path p : paths) {
-            Files.deleteIfExists(p);
-        }
-    }
 }

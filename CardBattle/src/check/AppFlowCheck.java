@@ -19,6 +19,7 @@ import entity.Card;
 import entity.GameCharacter;
 import entity.SpeedDice;
 import gui.controller.GameController;
+import gui.resource.ResourceManager;
 import gui.scene.AppController;
 import gui.scene.AppFactory;
 import gui.scene.AppRoot;
@@ -34,6 +35,7 @@ import gui.scene.WireButton;
 import gui.view.GameScreen;
 import gui.view.RightClickSupport;
 import gui.view.SpeedDiceButton;
+import gui.view.TutorialLayer;
 
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
@@ -283,6 +285,8 @@ public class AppFlowCheck {
     // ------------------------------------------------------------------
     public static void main(String[] args) throws Exception {
         checker = new Checker("AppFlowCheck", args);
+        // 圖片用空的暫存資料夾：版面相關的檢查以「沒有圖檔」為準，不受 resources/images 有沒有放圖影響
+        ResourceManager.setInstance(new ResourceManager(Files.createTempDirectory("cb-no-images")));
         Path dir = copyData(TestEnv.cleanDataDir());
         GameData data = DataLoader.load(dir);
         PlayerSave fresh = DataLoader.loadSave(data, dir).save();
@@ -313,6 +317,7 @@ public class AppFlowCheck {
 
         treeLayoutChecks(data);
         mainMenuChecks(app, ctl, dir, data, clip);
+        tutorialChecks(app, ctl, dir);
         deckBuildChecks(app, ctl, dir, data);
         sandboxChecks(app, ctl, dir, data);
         levelSelectChecks(app, ctl, dir, data);
@@ -467,6 +472,105 @@ public class AppFlowCheck {
         edt(() -> ctl.showDeckBuild());
         check(app.deck().workingDeck().get(0).equals("swift_stab"), "隊伍整備立即反映繼承來的牌組");
         edt(() -> ctl.showMainMenu());
+    }
+
+    /** 新手教學：主畫面入口、跟著玩家操作逐步提示、可以打完、不存檔不上傳。 */
+    private static void tutorialChecks(AppFactory.App app, AppController ctl, Path dir) throws Exception {
+        section("新手教學");
+        edt(() -> {
+            ctl.showMainMenu();
+            layoutAll(app.root());
+        });
+        boolean newPlayer = ctl.save().clearedLevels().isEmpty();
+        check(app.main().tutorialHint().getText().contains("新手教學") == newPlayer,
+                "主畫面的「先玩新手教學」提示只在還沒通關任何關卡時顯示（目前通關 " + ctl.save().clearedLevels().size()
+                        + " 關，提示：「" + app.main().tutorialHint().getText().trim() + "」）");
+        byte[] saveBefore = Files.readAllBytes(dir.resolve("player_save.json"));
+        int historyBefore = online.history().size();
+
+        edt(() -> Checker.click(app.main().tutorialButton()));
+        check(ctl.isTutorial() && ctl.battle() != null && app.root().currentScene().equals(AppRoot.BATTLE), "按「新手教學」進入教學戰鬥");
+        GameController battle = ctl.battle();
+        GameScreen screen = app.root().battleScreen();
+        TutorialLayer guide = edt(screen::guideLayer);
+        waitUntil(() -> screen.getStateAPanel().getStartAction().isEnabled(), 5000);
+        edt(() -> layoutAll(app.root()));
+        check(edt(() -> {
+            var c = battle.contextWhileAwaiting();
+            return c.getAllies().size() == 1 && c.getAllies().get(0).getName().equals("勇者")
+                    && c.getEnemies().size() == 1 && c.getEnemies().get(0).getMaxHp() == 20;
+        }), "教學戰鬥：勇者一人（不讀玩家隊伍）對一隻 HP 20 的木偶");
+        check(edt(guide::isGuideVisible) && edt(guide::guideText).contains("練習戰鬥")
+                        && edt(guide::guideButtons).equals(List.of("[下一步]", "[結束教學]")),
+                "第一則提示：說明這是練習戰鬥，有「下一步」「結束教學」");
+
+        String[][] infoSteps = {{"速度骰", "框出勇者的速度骰"}, {"敵人的意圖", "框出木偶的速度骰"}, {"出牌（1/3）", "提示點自己的速度骰"}};
+        for (String[] step : infoSteps) {
+            edt(() -> guide.clickGuideButton("下一步"));
+            edt(() -> layoutAll(app.root()));
+            check(edt(guide::guideText).contains(step[0]) && edt(guide::highlightBounds) != null,
+                    "下一步 -> 「" + step[0] + "」，" + step[1]);
+        }
+        check(edt(guide::guideText).contains("應戰"), "固定 seed：第 1 回合木偶瞄準勇者，提示「應戰」");
+
+        // 照著提示操作：點骰子 -> 選攻擊牌 -> 點敵人的骰子
+        SpeedDice mine = edt(() -> findAll(screen.getStateAPanel(), SpeedDiceButton.class).stream().map(SpeedDiceButton::getDie)
+                .filter(d -> d.getOwner().getName().equals("勇者") && !d.isLoaded()).findFirst().orElseThrow());
+        edt(() -> battle.onAllyDiceClicked(mine));
+        edt(() -> layoutAll(app.root()));
+        check(edt(guide::guideText).contains("出牌（2/3）") && edt(guide::highlightBounds) != null, "點速度骰 -> 「出牌（2/3）」框出手牌");
+        AbstractButton attackCard = edt(() -> {
+            List<AbstractButton> hand = findAll(screen.getStateBPanel(), AbstractButton.class).stream()
+                    .filter(b -> b.getClass().getSimpleName().equals("HandCardButton")).toList();
+            List<Card> cards = mine.getOwner().getHand();
+            for (int i = 0; i < cards.size() && i < hand.size(); i++) {
+                if (cards.get(i).getDice().stream().anyMatch(CombatDice::isAttack) && cards.get(i).getCost() <= mine.getOwner().getCost()) {
+                    return hand.get(i);
+                }
+            }
+            return null;
+        });
+        edt(() -> Checker.click(attackCard));
+        edt(() -> layoutAll(app.root()));
+        check(edt(guide::guideText).contains("出牌（3/3）") && edt(guide::guideText).contains("拼點") && edt(guide::highlightBounds) != null,
+                "選牌 -> 「出牌（3/3）」說明拼點 / 單方面，框出敵人資訊");
+        SpeedDiceButton enemyDie = edt(() -> findAll(screen.getStateBPanel(), SpeedDiceButton.class).stream()
+                .filter(b -> !b.getDie().getOwner().getName().equals("勇者") && b.isEnabled()).findFirst().orElseThrow());
+        edt(() -> Checker.click(enemyDie));
+        waitUntil(() -> guide.guideText().contains("出牌完成"), 5000);
+        check(edt(guide::guideText).contains("出牌完成") && mine.isLoaded(), "點敵人的骰子 -> 配置完成，提示「出牌完成」");
+        edt(() -> guide.clickGuideButton("下一步"));
+        edt(() -> layoutAll(app.root()));
+        check(edt(guide::guideText).contains("開始交鋒") && edt(guide::highlightBounds) != null, "下一步 -> 框出「開始交鋒」");
+
+        screen.setAnimationSpeed(80);
+        edt(battle::onStartClash);
+        check(edt(guide::guideText).contains("交鋒演出"), "開始交鋒 -> 說明交鋒演出");
+        waitUntil(() -> guide.guideText().contains("戰鬥紀錄") || resultShown(app), 20000);
+        check(edt(guide::guideText).contains("戰鬥紀錄"), "第 2 回合開始 -> 說明戰鬥紀錄");
+        edt(() -> guide.clickGuideButton("下一步"));
+        check(edt(guide::guideText).contains("換你了"), "下一步 -> 「換你了」");
+        edt(() -> guide.clickGuideButton("開始自己打"));
+        check(!edt(guide::isGuideVisible) && ctl.tutorialGuide().isFinished(), "按「開始自己打」-> 提示關閉，交給玩家");
+
+        playUntilResult(app, true, 60000);
+        check(resultShown(app), "教學戰鬥可以打完並顯示結算");
+        ResultOverlay r = (ResultOverlay) app.root().topOverlay();
+        edt(() -> Checker.click(findAll(r, WireButton.class).stream().filter(b -> b.getText().equals("返回")).findFirst().orElseThrow()));
+        check(app.root().currentScene().equals(AppRoot.MAIN) && ctl.battle() == null, "結算「返回」-> 回到主畫面");
+        check(Arrays.equals(saveBefore, Files.readAllBytes(dir.resolve("player_save.json"))) && online.history().size() == historyBefore,
+                "教學不寫存檔、不留個人紀錄");
+
+        // 隨時可以結束教學；撤退回主畫面
+        edt(() -> Checker.click(app.main().tutorialButton()));
+        GameScreen again = app.root().battleScreen();
+        waitUntil(() -> again.getStateAPanel().getStartAction().isEnabled(), 5000);
+        TutorialLayer guide2 = edt(again::guideLayer);
+        edt(() -> guide2.clickGuideButton("結束教學"));
+        check(!edt(guide2::isGuideVisible) && ctl.tutorialGuide().isFinished(), "第一則就按「結束教學」-> 提示關閉");
+        edt(() -> Checker.click(again.getStateAPanel().getRetreatButton()));
+        edt(() -> Checker.click(((ChoiceOverlay) app.root().topOverlay()).button("確定撤退")));
+        check(app.root().currentScene().equals(AppRoot.MAIN) && ctl.battle() == null, "教學中撤退 -> 回到主畫面");
     }
 
     private static void deckBuildChecks(AppFactory.App app, AppController ctl, Path dir, GameData data) throws Exception {

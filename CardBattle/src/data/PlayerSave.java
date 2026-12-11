@@ -112,12 +112,17 @@ public record PlayerSave(String playerName, String playerTag, Set<String> cleare
         Set<String> characters = new LinkedHashSet<>(unlockedCharacterIds);
         characters.addAll(level.rewardCharacterIds());
         Map<String, List<String>> nextDecks = new LinkedHashMap<>(decks);
+        List<String> party = new ArrayList<>(activePartyIds);
         if (defaultDeck != null) {
             for (String id : level.rewardCharacterIds()) {
                 nextDecks.putIfAbsent(id, defaultDeck);
+                // 第一次獲得的角色在隊伍還有空位時自動上陣（否則玩家常忘了去隊伍整備加人，下一關就少一人）
+                if (!unlockedCharacterIds.contains(id) && !party.contains(id) && party.size() < MAX_PARTY) {
+                    party.add(id);
+                }
             }
         }
-        return new PlayerSave(playerName, playerTag, cleared, unlocked, nextDecks, transferCode, activePartyIds, characters);
+        return new PlayerSave(playerName, playerTag, cleared, unlocked, nextDecks, transferCode, party, characters);
     }
 
     /** 這次通關新解鎖的卡牌與角色（用於結算畫面顯示獎勵）。 */
