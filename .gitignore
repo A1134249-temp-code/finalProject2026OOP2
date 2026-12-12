@@ -1,7 +1,42 @@
-# 忽略 resources/images 子目錄資料，只保留 README.txt（不會影響 CardBattle/docs/images）
-CardBattle/resources/images/*/*
-!CardBattle/resources/images/*/README.txt
-
-# 忽略編譯輸出與自動化測試產生的日誌目錄
+# 編譯輸出與自動化測試產生的日誌
 CardBattle/out/
 CardBattle/test_logs/
+
+# 圖片素材一律不進 repo（授權無法逐一確認）。
+# 各圖片資料夾只保留說明檔；docs/images/ 中自己繪製的文件用圖例外。
+CardBattle/resources/images/*/*
+!CardBattle/resources/images/*/README.txt
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+!CardBattle/docs/images/*
+
+# Client 的個人資料與本機狀態（含繼承碼；repo 為公開）
+CardBattle/resources/data/player_save.json
+CardBattle/resources/data/personal_history.json
+CardBattle/resources/data/leaderboard_cache.json
+CardBattle/resources/data/sync_state.json
+CardBattle/resources/data/backup/
+
+# Server 執行時產生的資料（範例榜單請提交 leaderboard.sample.json）
+CardBattle/server_data/cloud_saves.json
+CardBattle/server_data/leaderboard.json
+CardBattle/server_data/gamedata_versions/
+CardBattle/server_data/gamedata/.staging/
+CardBattle/server_data/secret.key
+
+# 程式執行時的暫存檔與損毀備份（寫檔時先寫 .tmp；讀到壞檔時改名為 .broken）
+*.tmp
+*.broken
+*.class
+
+# 作業系統與編輯器產生的檔案
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 隨專案攜帶的 JDK（Demo 備用，不上傳）
+CardBattle/java/

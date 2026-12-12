@@ -525,6 +525,27 @@ public final class DataLoader {
     // 玩家存檔
     // ------------------------------------------------------------------
     /**
+     * 啟動遊戲時讀取存檔。和 {@link #loadSave} 相同，但存檔不存在時會立刻寫入新存檔，
+     * 讓新玩家的繼承碼與玩家識別碼從第一次啟動就固定下來；否則在第一次寫檔之前，
+     * 每次啟動都會得到不同的繼承碼，啟動時的雲端備份也會用一組沒有存下來的碼上傳。
+     * 寫入失敗時照常回傳新存檔，並在 warnings 說明。
+     */
+    public static LoadedSave loadOrCreateSave(GameData data, Path dataDir) {
+        boolean existed = Files.isRegularFile(dataDir.resolve(SAVE_FILE));
+        LoadedSave loaded = loadSave(data, dataDir);
+        if (existed) {
+            return loaded;
+        }
+        List<String> warnings = new ArrayList<>(loaded.warnings());
+        try {
+            writeSave(loaded.save(), dataDir);
+        } catch (DataException e) {
+            warnings.add("無法寫入新存檔：" + e.getMessage());
+        }
+        return new LoadedSave(loaded.save(), warnings);
+    }
+
+    /**
      * 讀取存檔。檔案不存在 = 新玩家（預設存檔，不會自動寫檔）；
      * 檔案損壞或內容不合法的部分，改用預設值並放進 warnings。
      */
