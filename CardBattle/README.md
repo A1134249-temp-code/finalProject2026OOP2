@@ -1,5 +1,7 @@
 # 骰子交鋒（Dice Clash）
 
+> 參與開發前請先閱讀 [參與開發規範](https://github.com/A1134249-temp-code/finalProject2026OOP2/blob/main/CONTRIBUTING.md)。
+
 ## 1. 簡介
 單人回合制的骰子對決卡牌遊戲：每回合擲速度骰決定行動順序，替每顆速度骰配置一張卡牌並指定目標，
 雙方的戰鬥骰子依速度互相拼點。以純 Java 17+ 撰寫，只用 JDK 標準庫（GUI 用 `javax.swing` / `java.awt`，
