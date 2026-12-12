@@ -885,10 +885,25 @@ public class DataCheck {
             data.LeaderboardService.Board cached = cache2.get("level_1", b);
             check(cached != null && cached.top().equals(lb.query("level_1", 10, b).top()) && cached.myRank() == 1 && cached.mine().displayName().equals("Bee#0003"),
                     "排行榜快取寫檔後重讀：前幾名與自己的名次都在");
-            for (String shippedFile : new String[]{"leaderboard_cache.json", "personal_history.json"}) {
-                check(Files.isRegularFile(REAL_DATA.resolve(shippedFile)) && !Files.exists(REAL_DATA.resolve("leaderboard.json")),
-                        "resources/data 附有 " + shippedFile + "，且已沒有舊的 leaderboard.json");
-            }
+            check(!Files.exists(REAL_DATA.resolve("leaderboard.json")), "resources/data 已沒有舊的 leaderboard.json");
+
+            // 個人資料類檔案不放進 repo：剛 clone 的專案沒有這些檔案，也要能正常啟動
+            Path fresh = Files.createTempDirectory("cb-fresh-client");
+            data.PersonalHistory freshHistory = new data.PersonalHistory(fresh.resolve(data.PersonalHistory.FILE_NAME));
+            check(freshHistory.size() == 0, "沒有 personal_history.json -> 個人紀錄為空");
+            check(freshHistory.getLoadWarning() == null, "沒有 personal_history.json -> 不算錯誤，沒有警告");
+            check(new data.LeaderboardCache(fresh.resolve(data.LeaderboardCache.FILE_NAME)).get("level_1", a1) == null,
+                    "沒有 leaderboard_cache.json -> 沒有快取");
+            DataLoader.LoadedSave created = DataLoader.loadOrCreateSave(d, fresh);
+            check(created.warnings().isEmpty(), "沒有 player_save.json -> 建立新存檔，沒有警告");
+            check(Files.isRegularFile(fresh.resolve("player_save.json")), "沒有 player_save.json -> 啟動時立刻寫入新存檔");
+            check(DataLoader.loadSave(d, fresh).save().transferCode().equals(created.save().transferCode()),
+                    "新存檔寫入後再讀取，繼承碼相同（不會每次啟動都換一組）");
+            Path freshServer = Files.createTempDirectory("cb-fresh-server");
+            check(new server.LeaderboardStore(freshServer.resolve("leaderboard.json")).levels().isEmpty(),
+                    "Server 沒有 leaderboard.json -> 榜單為空");
+            check(new server.CloudSaveStore(freshServer.resolve("cloud_saves.json")).size() == 0,
+                    "Server 沒有 cloud_saves.json -> 沒有雲端存檔");
         }
     }
 

@@ -53,7 +53,7 @@ public class GuiMain {
         final GameData data = start.data();
         final DataLoader.LoadedSave loaded;
         try {
-            loaded = DataLoader.loadSave(data, dataDir);
+            loaded = DataLoader.loadOrCreateSave(data, dataDir);
         } catch (DataException e) {
             System.err.println("[資料錯誤] " + e.getMessage());
             JOptionPane.showMessageDialog(null, e.getMessage(), "存檔載入失敗", JOptionPane.ERROR_MESSAGE);
