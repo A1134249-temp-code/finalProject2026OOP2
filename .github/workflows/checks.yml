@@ -1,0 +1,72 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  forbidden-files:
+    name: 禁止提交的檔案
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 檢查個人資料、圖片素材與大型檔案
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          # git ls-tree -r -l：每行為「模式 類型 雜湊 大小<TAB>路徑」；core.quotepath=off 讓中文檔名原樣輸出
+          $entries = git -c core.quotepath=off ls-tree -r -l HEAD | ForEach-Object {
+              $meta, $path = $_ -split "`t", 2
+              $size = ($meta -split '\s+')[3]
+              [pscustomobject]@{ Path = $path; Size = [long]$size }
+          }
+          $private = '^CardBattle/resources/data/(player_save|personal_history|leaderboard_cache|sync_state)\.json$|' +
+                     '^CardBattle/resources/data/backup/|' +
+                     '^CardBattle/server_data/(cloud_saves|leaderboard)\.json$|' +
+                     '^CardBattle/server_data/(gamedata_versions|gamedata/\.staging)/|' +
+                     '^CardBattle/server_data/secret\.key$'
+          $problems = @()
+          foreach ($e in $entries) {
+              if ($e.Path -match $private) {
+                  $problems += "個人資料或執行時資料：$($e.Path)"
+              }
+              if ($e.Path -match '\.(png|jpe?g|gif|webp|bmp)$' -and $e.Path -notlike 'CardBattle/docs/images/*') {
+                  $problems += "圖片素材（只有 CardBattle/docs/images/ 可以放圖）：$($e.Path)"
+              }
+              # 大小上限：一般 1 MB；文件用圖與基準戰鬥紀錄 3 MB
+              $limit = 1MB
+              if ($e.Path -like 'CardBattle/docs/images/*' -or $e.Path -eq 'CardBattle/resources/test/golden_battle.log') {
+                  $limit = 3MB
+              }
+              if ($e.Size -gt $limit) {
+                  $problems += "超過大小上限 $($limit / 1MB) MB（請壓縮或改放 GitHub Releases）：$($e.Path)（$([math]::Round($e.Size / 1MB, 2)) MB）"
+              }
+          }
+          if ($problems.Count -gt 0) {
+              $problems | ForEach-Object { Write-Output "::error::$_" }
+              exit 1
+          }
+          Write-Output "沒有禁止提交的檔案。"
+
+  run-checks:
+    name: 自動檢查
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+        working-directory: CardBattle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 執行 run_checks.ps1
+        run: .\run_checks.ps1 -Parallel
+      - name: 上傳檢查紀錄
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_logs
+          path: CardBattle/test_logs
