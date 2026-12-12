@@ -2,7 +2,7 @@
 
 * **專題名稱**：骰子交鋒（Dice Clash）— 回合制速度骰子卡牌對戰遊戲
 * **開發環境**：Java 17+（純 JDK 標準庫，無外部函式庫）、Windows 11、VS Code、PowerShell
-* **完整對話佐證**：本報告為開發歷程與人機協作方法之精華彙整，完整提示詞與實作迭代紀錄詳見隨附之**附錄 A（[Gemini 架構與需求討論紀錄 PDF](Gemini對話紀錄.pdf)）**與**附錄 B（[Claude 程式碼實作與除錯紀錄 PDF](Claude對話紀錄.pdf)）**。
+* **完整對話佐證**：本報告為開發歷程與人機協作方法之精華彙整，完整提示詞與實作迭代紀錄詳見隨附之**附錄 A（[Gemini 架構與需求討論紀錄 PDF](https://github.com/A1134249-temp-code/finalProject2026OOP2/releases/tag/docs-ai-logs)）**與**附錄 B（[Claude 程式碼實作與除錯紀錄 PDF](https://github.com/A1134249-temp-code/finalProject2026OOP2/releases/tag/docs-ai-logs)）**。
 
 ---
 
