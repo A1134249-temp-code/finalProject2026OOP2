@@ -135,7 +135,7 @@ Server 的 `gamedata/` 是唯一的權威來源。Client 的 `resources/data/` �
 | 欄位 | 規則 |
 |---|---|
 | `defaultDeck` | 所有我方角色共用的預設牌組（新角色、重設牌組都用它）。必須符合組牌規則：剛好 12 張、同名最多 3 張、只能用 `starterCards` 裡的卡、不可有敵方專用卡 |
-| `starterCards` | 初始卡池，玩家一開始就擁有；不可有敵方專用卡 |
+| `starterCards` | 初始卡池，玩家一開始就擁有。每種卡只寫一次（不可重複；每種卡放幾張是在 `defaultDeck` 設定）、不可有敵方專用卡 |
 | `players` | 我方角色。不可寫 `faction` 與 `deckCardIds`（陣營由所在陣列決定，牌組由玩家編輯）。至少 1 名 |
 | `enemies` | 敵方角色。必須有 `deckCardIds`（敵方牌組），引用的卡牌必須存在 |
 
@@ -222,6 +222,7 @@ Server 的 `gamedata/` 是唯一的權威來源。Client 的 `resources/data/` �
 | 時機名稱 | `cards.json: 卡牌 "plunder_slash" 的 dice[0].effects[0].trigger 不合法的值 "ON_HITT"（可用：[...]）` |
 | 動作名稱 | `cards.json: 卡牌 "plunder_slash" 的 dice[0].effects[0].action 未知的動作 id "heal"（可用：[power, strength, bleed, restore_cost, draw]）` |
 | 預設牌組 | `characters.json 的 defaultDeck 不符合組牌規則（12 張、同名最多 3 張、只能使用 starterCards 裡的卡）：牌組必須剛好 12 張（目前 13 張）` |
+| 初始卡池不可重複 | `characters.json 的 starterCards 有重複的卡牌 "light_slash"（初始卡池每種卡只寫一次；每種卡放幾張是在 defaultDeck 設定）` |
 | 引用的卡牌 | `levels.json: 關卡 "level_1" 的 rewardCardIds 引用了不存在的卡牌 "no_such_card"` |
 | 前置關卡 | `levels.json: 關卡 "level_2" 的前置關卡 "level_9" 不存在` |
 | 每波人數 | `levels.json: 關卡 "level_4" 第 2 波 的敵方人數必須是 1~4 人（目前 5 人）` |

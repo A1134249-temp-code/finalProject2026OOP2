@@ -205,7 +205,7 @@ Client 和 Server 對同一場戰鬥必須算出相同的結果，伺服器才�
 | 遊戲資料只有三個檔案：`cards.json`、`characters.json`、`levels.json` | — |
 | `resources/data/` 與 `server_data/gamedata/` 的這三個檔案必須**逐位元組相同** | 〔人工〕 |
 | 欄位與規則以 `server_data/manual/data_format.md` 為準 | 〔人工〕 |
-| 清單類欄位不可有重複項目，例如 `starterCards` | 〔人工〕 |
+| 清單類欄位不可有重複項目：`starterCards`〔自動〕；其他欄位〔人工〕（`defaultDeck` 與敵方的 `deckCardIds` 是牌組，同一張卡可以放多張） | 見左欄 |
 | 資料必須能載入〔自動〕；載入警告（例如沒用到的卡）要在 PR 說明中解釋〔人工〕 | 見左欄 |
 
 ### 7.2 修改原則〔人工〕
@@ -272,7 +272,7 @@ powershell -ExecutionPolicy Bypass -File .\run_checks.ps1 -Parallel *> ..\run_ch
 
 | 文件 | 什麼時候要更新 |
 |---|---|
-| `CHANGELOG.md` | **每個會影響功能、規則、內容或操作的 PR**，都要在最上方的「未發布」段落加一行 |
+| `CHANGELOG.md` | **每個會影響功能、規則、內容或操作的 PR**，都要在最後面的「未發布」段落加一行 |
 | `resources/manual/client.md` | 玩家看得到的功能或規則有變更 |
 | `server_data/manual/server.md` | 伺服器管理介面或流程有變更 |
 | `server_data/manual/data_format.md` | 資料格式或驗證規則有變更；裡面的範例必須能通過驗證〔自動〕 |
