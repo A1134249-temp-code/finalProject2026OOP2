@@ -64,4 +64,4 @@
 - 新增 Client 使用手冊與 Server 管理介面手冊，可在遊戲主畫面與管理介面中閱讀。
 
 ## 未發布
-- 修正：`characters.json` 的 `starterCards` 有重複的卡牌時，載入會失敗並指出重複的卡，不再默默合併（#編號）
+- 修正：`characters.json` 的 `starterCards` 有重複的卡牌時，載入會失敗並指出重複的卡，不再默默合併（#10）
