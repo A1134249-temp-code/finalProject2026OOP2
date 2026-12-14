@@ -481,6 +481,12 @@ public class DataCheck {
             String err = loadError(edited(bad[i]));
             check(err != null && err.contains(expect[i][0]), expect[i][1] + "：" + err);
         }
+        String dup = loadError(edited(new String[]{"characters.json",
+                "\"starterCards\": [\"light_slash\"", "\"starterCards\": [\"light_slash\", \"light_slash\""}));
+        check(dup != null, "starterCards 有重複的卡 -> 錯誤，不載入");
+        String dupMessage = dup == null ? "" : dup;
+        check(dupMessage.contains("starterCards"), "錯誤訊息指出是 starterCards：" + dup);
+        check(dupMessage.contains("light_slash"), "錯誤訊息點名重複的卡：" + dup);
         String old = loadError(edited(new String[]{"characters.json", "\"players\": [", "\"characters\": [], \"players\": ["}));
         check(old != null && old.contains("舊格式") && old.contains("players") && old.contains("defaultDeck"),
                 "舊格式（characters 陣列）-> 不自動轉換，錯誤訊息說明要怎麼改：" + old);

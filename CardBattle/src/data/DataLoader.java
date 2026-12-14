@@ -260,6 +260,16 @@ public final class DataLoader {
             out.add(character(f, CharacterDef.Faction.ENEMY, f.strings("deckCardIds")));
         }
         List<String> starter = top.has("starterCards") ? top.strings("starterCards") : null;
+        if (starter != null) {
+            // starterCards 是卡池，每種卡寫一次；重複通常代表把 defaultDeck（有張數的牌組）貼成了卡池
+            Set<String> seen = new HashSet<>();
+            for (String id : starter) {
+                if (!seen.add(id)) {
+                    throw new DataException(CHARACTERS_FILE + " 的 starterCards 有重複的卡牌 \"" + id
+                            + "\"（初始卡池每種卡只寫一次；每種卡放幾張是在 defaultDeck 設定）");
+                }
+            }
+        }
         return new CharactersFile(out, top.strings("defaultDeck"), starter);
     }
 

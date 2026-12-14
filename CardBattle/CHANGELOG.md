@@ -62,3 +62,6 @@
 - 原始碼註解只描述目前的邏輯；`DependencyCheck` 防止開發過程的紀錄再出現在註解與 README。
 - README 重寫；新增本檔與資料格式說明。
 - 新增 Client 使用手冊與 Server 管理介面手冊，可在遊戲主畫面與管理介面中閱讀。
+
+## 未發布
+- 修正：`characters.json` 的 `starterCards` 有重複的卡牌時，載入會失敗並指出重複的卡，不再默默合併（#10）
