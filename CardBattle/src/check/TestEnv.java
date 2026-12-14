@@ -27,11 +27,13 @@ import java.util.Random;
  * 自動化檢查共用的「乾淨環境」：在暫存資料夾裡重新建立初始存檔、排行榜與雲端存檔，
  * 完全不讀專案目錄下會被遊玩改動的 player_save.json / leaderboard_cache.json / personal_history.json /
  * server_data/*.json，所以不論開發者怎麼玩過遊戲，檢查結果都一樣。
- * （只會讀 resources/data 裡不會被遊戲改動的定義檔：cards / characters / levels。）
+ * 遊戲資料也不讀正式的 resources/data，而是讀測試專用的 resources/test/gamedata（cards / characters / levels），
+ * 所以調整正式的數值或卡池不會讓檢查失敗；要改變檢查的基準時才改這份資料。
  */
 final class TestEnv {
 
-    static final Path REAL_DATA = Path.of("resources", "data");
+    /** 測試專用的遊戲資料（內容和正式資料的初始版本相同，但只有要改檢查基準時才修改）。 */
+    static final Path TEST_DATA = Path.of("resources", "test", "gamedata");
     private static final List<String> DEFINITION_FILES = List.of("cards.json", "characters.json", "levels.json");
 
     private TestEnv() {
@@ -41,7 +43,7 @@ final class TestEnv {
     static Path cleanDataDir() throws IOException {
         Path dir = Files.createTempDirectory("cb-clean-data");
         for (String name : DEFINITION_FILES) {
-            Files.copy(REAL_DATA.resolve(name), dir.resolve(name));
+            Files.copy(TEST_DATA.resolve(name), dir.resolve(name));
         }
         GameData data = DataLoader.load(dir);
         DataLoader.writeSave(data.newPlayerSave(new Random(4821)), dir);
@@ -50,10 +52,10 @@ final class TestEnv {
 
     /**
      * 暫存的 Server 資料夾：3 筆範例排行榜紀錄（level_1 兩筆、level_2 一筆，沒有 verified 欄位 = 順便測舊格式相容）
-     * + 空的 cloud_saves.json + gamedata/（伺服器自己的權威資料，複製 resources/data 的 3 個定義檔）。
+     * + 空的 cloud_saves.json + gamedata/（伺服器自己的權威資料，複製測試資料的 3 個定義檔）。
      */
     static Path cleanServerStore(GameData data) throws IOException {
-        return cleanServerStore(data, REAL_DATA);
+        return cleanServerStore(data, TEST_DATA);
     }
 
     /** 同上，但 gamedata/ 複製自 gameDataDir（例如測試改寫過的資料，Client 與 Server 必須相同才能重播）。 */
@@ -90,7 +92,7 @@ final class TestEnv {
     static Path weakEnemiesDataDir(int hp) throws IOException {
         Path dir = Files.createTempDirectory("cb-weak-data");
         for (String name : DEFINITION_FILES) {
-            Files.copy(REAL_DATA.resolve(name), dir.resolve(name));
+            Files.copy(TEST_DATA.resolve(name), dir.resolve(name));
         }
         Map<String, Object> root = (Map<String, Object>) JsonFiles.read(dir.resolve("characters.json"));
         for (Object e : (List<Object>) root.get("enemies")) {

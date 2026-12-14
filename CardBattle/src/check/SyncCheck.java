@@ -91,9 +91,9 @@ public class SyncCheck {
         return new SocketClient(new ServerEndpoint("127.0.0.1", s.getPort()), 700, 5000);
     }
 
-    /** 乾淨的 Server 資料夾（gamedata 複製 resources/data）。 */
+    /** 乾淨的 Server 資料夾（gamedata 複製測試資料）。 */
     static Path newStore() throws IOException {
-        return TestEnv.cleanServerStore(DataLoader.load(TestEnv.REAL_DATA));
+        return TestEnv.cleanServerStore(DataLoader.load(TestEnv.TEST_DATA));
     }
 
     @SuppressWarnings("unchecked")
@@ -178,14 +178,14 @@ public class SyncCheck {
     // ------------------------------------------------------------------
     static void fingerprints() throws IOException {
         checker.section("[指紋（正規化 JSON 的 SHA-256）]");
-        String lf = read(TestEnv.REAL_DATA.resolve("cards.json")).replace("\r\n", "\n");
+        String lf = read(TestEnv.TEST_DATA.resolve("cards.json")).replace("\r\n", "\n");
         String crlf = lf.replace("\n", "\r\n");
         String squeezed = data.Json.writeCompact(data.Json.parse(lf));
         check(DataFingerprint.ofText(lf).equals(DataFingerprint.ofText(crlf)), "CRLF 與 LF 版本的指紋相同");
         check(DataFingerprint.ofText(lf).equals(DataFingerprint.ofText(squeezed)), "縮排 / 空白不同，指紋相同");
         String changed = lf.replaceFirst("\"cost\": 1", "\"cost\": 2");
         check(!changed.equals(lf) && !DataFingerprint.ofText(changed).equals(DataFingerprint.ofText(lf)), "改一個數值，指紋就不同");
-        GameData d = DataLoader.load(TestEnv.REAL_DATA);
+        GameData d = DataLoader.load(TestEnv.TEST_DATA);
         check(d.fingerprint().length() == 64 && d.fileFingerprints().keySet().stream().toList().equals(DataFingerprint.FILES)
                 && d.fingerprint().equals(DataFingerprint.overall(d.fileFingerprints())), "整體指紋 = 三個檔案指紋（固定順序）的 SHA-256");
     }

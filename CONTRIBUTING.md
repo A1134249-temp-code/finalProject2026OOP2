@@ -206,7 +206,7 @@ Client 和 Server 對同一場戰鬥必須算出相同的結果，伺服器才�
 | `resources/data/` 與 `server_data/gamedata/` 的這三個檔案必須**逐位元組相同** | 〔人工〕 |
 | 欄位與規則以 `server_data/manual/data_format.md` 為準 | 〔人工〕 |
 | 清單類欄位不可有重複項目，例如 `starterCards` | 〔人工〕 |
-| 資料必須能載入：`resources/data/` 那份〔自動〕，`server_data/gamedata/` 那份〔人工〕；載入警告（例如沒用到的卡）要在 PR 說明中解釋〔人工〕 | 見左欄 |
+| 資料必須能載入〔自動〕；載入警告（例如沒用到的卡）要在 PR 說明中解釋〔人工〕 | 見左欄 |
 
 ### 7.2 修改原則〔人工〕
 

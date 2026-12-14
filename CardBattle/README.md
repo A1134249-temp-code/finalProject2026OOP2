@@ -287,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File .\run_checks.ps1 -Verbose     # 印出�
 | `SyncCheck` | 資料同步、熱重載、檢查遊戲資料與修復 |
 | `ServerAdminCheck` | 管理介面的資料編輯、衝突保護、版本資訊與還原 |
 
-所有檢查都使用暫存資料夾與系統分配的埠號，不會動到 `resources/data` 與 `server_data`。
+所有檢查讀取的遊戲資料是測試專用的 resources/test/gamedata/（調整正式資料的數值不會讓檢查失敗），並使用暫存資料夾與系統分配的埠號，不會動到 resources/data與server_data。
 
 ## 6. 專案結構
 ```

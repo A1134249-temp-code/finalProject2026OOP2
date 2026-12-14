@@ -547,9 +547,9 @@ public class EffectCheck {
             return;
         }
         List<String> expected = normalize(Files.readAllLines(golden, StandardCharsets.UTF_8));
-        compareWithGolden(expected, GoldenBattleLog.runAll(TestEnv.REAL_DATA),
+        compareWithGolden(expected, GoldenBattleLog.runAll(TestEnv.TEST_DATA),
                 "專案 cards.json（4 張正式卡已遷移成新格式）+ 舊格式 for_test 卡");
-        compareWithGolden(expected, GoldenBattleLog.runAll(TestEnv.REAL_DATA, legacyCards),
+        compareWithGolden(expected, GoldenBattleLog.runAll(TestEnv.TEST_DATA, legacyCards),
                 "舊格式的 cards.json（4 張正式卡也是 effectIds 寫法，走自動轉換）+ 舊格式 for_test 卡");
         check(expected.stream().filter(l -> l.contains("[抽牌]")).count() > 50 && expected.stream().filter(l -> l.contains("[恢復]")).count() > 20
                         && expected.stream().filter(l -> l.contains("[流血]")).count() > 20 && expected.stream().filter(l -> l.contains("[強壯]")).count() > 20,

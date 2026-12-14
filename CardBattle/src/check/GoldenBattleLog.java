@@ -31,7 +31,7 @@ import java.util.Random;
  *
  * 只有在刻意改變戰鬥規則、而且同時把 GameVersion.RULES_VERSION 加 1 時，才可以重新產生基準紀錄；
  * 其他時候基準紀錄不同，就代表規則被意外改變了。
- * 產生方式（專案根目錄）：java -cp out check.GoldenBattleLog resources/data resources/test/golden_battle.log
+ * 產生方式（專案根目錄）：java -cp out check.GoldenBattleLog resources/test/gamedata resources/test/golden_battle.log
  */
 public final class GoldenBattleLog {
 
@@ -126,7 +126,7 @@ public final class GoldenBattleLog {
     }
 
     public static void main(String[] args) throws IOException {
-        Path realData = Path.of(args.length > 0 ? args[0] : "resources/data");
+        Path realData = Path.of(args.length > 0 ? args[0] : "resources/test/gamedata");
         String text = runAll(realData);
         if (args.length > 1) {
             Files.writeString(Path.of(args[1]), text, StandardCharsets.UTF_8);
