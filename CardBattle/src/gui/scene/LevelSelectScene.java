@@ -19,6 +19,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -35,6 +36,8 @@ public class LevelSelectScene extends JPanel implements Scene {
     private final JLabel levelName = Box.label(" ", Font.BOLD, 22f);
     private final JPanel enemyPanel = new JPanel();
     private final JPanel rewardPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final JPanel infoBody = new JPanel(new BorderLayout(14, 8));
+    private final JPanel rewardWrap = new JPanel(new BorderLayout());
     private final JPanel boardPanel = new JPanel();
     private final JLabel boardTitle = Box.label("全球排行", Font.BOLD, 15f);
     private final WireButton globalTab = new WireButton("全球排行", WireButton.Kind.LINK);
@@ -74,12 +77,11 @@ public class LevelSelectScene extends JPanel implements Scene {
 
         JPanel right = new JPanel(new BorderLayout(0, 10));
         right.setOpaque(false);
-        right.setPreferredSize(new Dimension(560, 0));
+        right.setPreferredSize(new Dimension(520, 0));
 
         Box info = new Box();
         info.setLayout(new BorderLayout(0, 8));
         info.add(levelName, BorderLayout.NORTH);
-        JPanel infoBody = new JPanel(new BorderLayout(14, 0));
         infoBody.setOpaque(false);
         enemyPanel.setOpaque(false);
         enemyPanel.setLayout(new BoxLayout(enemyPanel, BoxLayout.Y_AXIS));
@@ -89,7 +91,6 @@ public class LevelSelectScene extends JPanel implements Scene {
         enemyWrap.add(enemyPanel, BorderLayout.CENTER);
         infoBody.add(enemyWrap, BorderLayout.CENTER);
         rewardPanel.setOpaque(false);
-        JPanel rewardWrap = new JPanel(new BorderLayout());
         rewardWrap.setOpaque(false);
         rewardWrap.add(Box.label("首次通關獎勵", Font.PLAIN, 13f), BorderLayout.NORTH);
         rewardWrap.add(rewardPanel, BorderLayout.CENTER);
@@ -181,6 +182,11 @@ public class LevelSelectScene extends JPanel implements Scene {
         }
 
         rewardPanel.removeAll();
+        // 卡牌與角色獎勵合計一個以下時放在敵方陣容右邊；兩個以上改放到下方、每排兩個，免得把敵方陣容擠到被截斷
+        boolean many = level.rewardCardIds().size() + level.rewardCharacterIds().size() > 1;
+        rewardPanel.setLayout(many ? new GridLayout(0, 2, 8, 6) : new FlowLayout(FlowLayout.LEFT, 8, 0));
+        infoBody.remove(rewardWrap);
+        infoBody.add(rewardWrap, many ? BorderLayout.SOUTH : BorderLayout.EAST);
         for (String id : level.rewardCardIds()) {
             var card = app.data().card(id);
             if (card == null) {
@@ -198,8 +204,24 @@ public class LevelSelectScene extends JPanel implements Scene {
             col.add(mark);
             rewardPanel.add(col);
         }
-        if (level.rewardCardIds().isEmpty()) {
-            rewardPanel.add(Box.muted("（無）"));
+        for (String id : level.rewardCharacterIds()) {
+            CharacterDef c = app.data().character(id);
+            if (c == null) {
+                continue;
+            }
+            boolean owned = app.save().isCharacterUnlocked(id);
+            JPanel col = new JPanel();
+            col.setOpaque(false);
+            col.setLayout(new BoxLayout(col, BoxLayout.Y_AXIS));
+            col.add(line("角色：" + c.name(), Font.BOLD, 14f));
+            col.add(line("HP " + c.hp() + "　速度 " + c.speedMin() + "~" + c.speedMax() + " ×" + c.diceCount(), Font.PLAIN, 12f));
+            JLabel mark = owned ? Box.muted("（已取得）") : Box.label("（尚未取得）", Font.BOLD, 13f);
+            mark.setAlignmentX(Component.LEFT_ALIGNMENT);
+            col.add(mark);
+            rewardPanel.add(col);
+        }
+        if (rewardPanel.getComponentCount() == 0) {         // 沒有卡牌也沒有角色獎勵
+            rewardPanel.add(Box.muted("無"));
         }
 
         refreshBoard();
@@ -351,6 +373,8 @@ public class LevelSelectScene extends JPanel implements Scene {
     public List<WireButton> viewButtons() { return viewButtons; }
     public JLabel levelNameLabel() { return levelName; }
     public JPanel rewardPanel() { return rewardPanel; }
+    /** 獎勵區目前在關卡資訊中的位置：BorderLayout.EAST（敵方陣容右邊）或 BorderLayout.SOUTH（下方）。 */
+    public Object rewardPlacement() { return ((BorderLayout) infoBody.getLayout()).getConstraints(rewardWrap); }
     public JPanel boardPanel() { return boardPanel; }
     public JPanel meRow() { return meRow; }
     public JLabel boardTitleLabel() { return boardTitle; }

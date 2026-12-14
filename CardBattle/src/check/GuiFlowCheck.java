@@ -140,6 +140,104 @@ public class GuiFlowCheck {
         return result.get();
     }
 
+    /** 把暫存資料夾裡的某個定義檔做一次字串替換（替換前確認原文存在）。 */
+    private static void replaceIn(java.nio.file.Path file, String from, String to) throws java.io.IOException {
+        String text = java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+        check(text.contains(from), "（測試準備）" + file.getFileName() + " 含有要替換的文字");
+        java.nio.file.Files.writeString(file, text.replace(from, to), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** 選關畫面某一關的獎勵區：選取後回傳獎勵區的位置與內容。 */
+    private record RewardView(Object placement, java.awt.LayoutManager layout, int count, List<String> texts) {
+    }
+
+    private static RewardView rewardViewOf(gui.scene.AppFactory.App app, String levelId) throws Exception {
+        AtomicReference<RewardView> view = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            app.levels().canvas().select(levelId, true);
+            layoutAll(app.root());
+            JPanel rewards = app.levels().rewardPanel();
+            List<String> texts = new ArrayList<>();
+            for (JLabel l : findAll(rewards, JLabel.class)) {
+                texts.add(l.getText());
+            }
+            view.set(new RewardView(app.levels().rewardPlacement(), rewards.getLayout(), rewards.getComponentCount(), texts));
+        });
+        return view.get();
+    }
+
+    /**
+     * 選關畫面的獎勵區與關卡樹（最小視窗 1040×780）：
+     * 沒有獎勵顯示「無」；只有一個獎勵時放在敵方陣容右邊；卡牌加角色合計兩個以上時改放到下方、每排兩個；
+     * 角色獎勵顯示在獎勵區；同一層三個節點保持間距，而且不用水平捲動就看得到。測試資料每關只有一張獎勵卡，所以在暫存資料夾改寫出這些情況。
+     */
+    static void levelSelectRewards() throws Exception {
+        checker.section("[選關畫面：多個獎勵的版面、角色獎勵、沒有獎勵、節點間距]");
+        java.nio.file.Path dir = TestEnv.cleanDataDir();
+        replaceIn(dir.resolve("characters.json"), "\"players\": [",
+                "\"players\": [\n    { \"id\": \"archer\", \"name\": \"弓手\", \"hp\": 24, \"speedMin\": 3, \"speedMax\": 6, \"diceCount\": 2 },");
+        java.nio.file.Path levels = dir.resolve("levels.json");
+        replaceIn(levels, "\"rewardCardIds\": [\"swift_stab\"]", "\"rewardCardIds\": []");
+        replaceIn(levels, "\"rewardCardIds\": [\"iron_wall\"]", "\"rewardCardIds\": [\"iron_wall\", \"dodge_step\"]");
+        replaceIn(levels, "\"rewardCardIds\": [\"crushing_blow\"]",
+                "\"rewardCardIds\": [\"crushing_blow\"], \"rewardCharacterIds\": [\"archer\"]");
+        replaceIn(levels, "{\n      \"id\": \"level_4\"",
+                "{ \"id\": \"level_5\", \"name\": \"木偶訓練 III\", \"prerequisites\": [\"level_1\"],\n"
+                        + "      \"enemies\": [ { \"characterId\": \"puppet\", \"name\": \"木偶A\" } ], \"rewardCardIds\": [\"riposte_stance\"] },\n"
+                        + "    {\n      \"id\": \"level_4\"");
+        data.GameData gameData = data.DataLoader.load(dir);
+        data.PlayerSave save = data.DataLoader.loadSave(gameData, dir).save();
+        net.OnlineService online = new net.OnlineService(gameData,
+                new net.SocketClient(new net.ServerEndpoint("127.0.0.1", 1), 200, 200),
+                new data.LeaderboardCache(dir.resolve(data.LeaderboardCache.FILE_NAME)),
+                new data.PersonalHistory(dir.resolve(data.PersonalHistory.FILE_NAME)));
+        AtomicReference<gui.scene.AppFactory.App> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            gui.scene.AppFactory.App app = gui.scene.AppFactory.create(gameData, dir, save, online);
+            app.root().setSize(1040, 780);
+            app.controller().showLevelSelect();
+            layoutAll(app.root());
+            ref.set(app);
+        });
+        gui.scene.AppFactory.App app = ref.get();
+
+        RewardView none = rewardViewOf(app, "level_1");
+        check(none.texts().equals(List.of("無")), "沒有獎勵的關卡：獎勵區顯示「無」（實際 " + none.texts() + "）");
+
+        RewardView one = rewardViewOf(app, "level_4");
+        check(java.awt.BorderLayout.EAST.equals(one.placement()), "一張獎勵卡：獎勵區在敵方陣容右邊（實際 " + one.placement() + "）");
+
+        RewardView two = rewardViewOf(app, "level_2");
+        check(java.awt.BorderLayout.SOUTH.equals(two.placement()), "兩張獎勵卡：獎勵區移到敵方陣容下方（實際 " + two.placement() + "）");
+        check(two.layout() instanceof java.awt.GridLayout g && g.getColumns() == 2, "兩張獎勵卡：每排兩個");
+        check(two.count() == 2, "兩張獎勵卡都在獎勵區（實際 " + two.count() + " 個）");
+
+        RewardView withCharacter = rewardViewOf(app, "level_3");
+        check(java.awt.BorderLayout.SOUTH.equals(withCharacter.placement()), "一張卡加一名角色：獎勵區移到敵方陣容下方");
+        check(withCharacter.count() == 2, "卡牌與角色獎勵都在獎勵區（實際 " + withCharacter.count() + " 個）");
+        check(withCharacter.texts().contains("角色：弓手"), "角色獎勵顯示在獎勵區：" + withCharacter.texts());
+        check(withCharacter.texts().contains("（尚未取得）"), "未取得的角色標示「尚未取得」");
+
+        AtomicReference<List<java.awt.Rectangle>> tier = new AtomicReference<>();
+        AtomicReference<int[]> widths = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            gui.scene.NodeTreeCanvas canvas = app.levels().canvas();
+            List<java.awt.Rectangle> rects = new ArrayList<>(List.of(canvas.rectOf("level_2"), canvas.rectOf("level_3"),
+                    canvas.rectOf("level_5")));
+            rects.sort(java.util.Comparator.comparingInt(r -> r.x));
+            tier.set(rects);
+            int visible = canvas.getParent() instanceof javax.swing.JViewport v ? v.getWidth() : canvas.getWidth();
+            widths.set(new int[]{canvas.getPreferredSize().width, visible});
+        });
+        List<java.awt.Rectangle> rects = tier.get();
+        int gap1 = rects.get(1).x - (rects.get(0).x + rects.get(0).width);
+        int gap2 = rects.get(2).x - (rects.get(1).x + rects.get(1).width);
+        check(gap1 >= gui.scene.NodeTreeCanvas.H_GAP, "同一層相鄰的節點至少相隔 H_GAP（實際 " + gap1 + " px）");
+        check(gap2 >= gui.scene.NodeTreeCanvas.H_GAP, "同一層相鄰的節點至少相隔 H_GAP（實際 " + gap2 + " px）");
+        check(widths.get()[0] <= widths.get()[1],
+                "同一層三個節點不用水平捲動就看得到：需要 " + widths.get()[0] + " px，可見 " + widths.get()[1] + " px");
+    }
+
     /**
      * 主畫面「說明」：開啟後有章節目錄並顯示內容，Esc 關閉；說明檔不存在時只顯示提示，不丟例外；
      * 戰鬥中沒有入口（不在主畫面時呼叫不會開啟）。
@@ -437,6 +535,7 @@ public class GuiFlowCheck {
         battleIconSizes();
         waveGui();
         mainMenuHelp();
+        levelSelectRewards();
 
         System.exit(checker.finish());
     }
