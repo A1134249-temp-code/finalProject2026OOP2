@@ -32,6 +32,7 @@ public class CardTile extends JComponent {
     private static final int MAX_LINES = 6;      // 卡牌效果與骰子效果各占一行以上，需要 6 行
 
     private final CardDef card;
+    private final Optional<ImageIcon> icon;
     private int badge = -1;
     private boolean dim;
     private boolean hot;
@@ -40,6 +41,9 @@ public class CardTile extends JComponent {
 
     public CardTile(CardDef card) {
         this.card = card;
+        // 圖示在建立時載入一次（同 CharacterIcon）：paintComponent 每次重畫都查檔案系統太浪費；畫面重新整理時會重建卡牌
+        this.icon = card.iconPath() == null || card.iconPath().isBlank() ? Optional.empty()
+                : ResourceManager.getInstance().getIcon(card.iconPath(), ICON, ICON);
         lines.addAll(describeLines(card));
         if (lines.size() > MAX_LINES || card.hasCardEffects() || card.hasDiceEffects()) {
             setToolTipText(tooltipHtml(card.name() + "（Cost " + card.cost() + "）", lines));   // 全文
@@ -154,8 +158,6 @@ public class CardTile extends JComponent {
         g2.drawRect(1, 1, w - 3, h - 3);
 
         int textX = 10;
-        Optional<ImageIcon> icon = card.iconPath() == null || card.iconPath().isBlank() ? Optional.empty()
-                : ResourceManager.getInstance().getIcon(card.iconPath(), ICON, ICON);
         if (icon.isPresent()) {
             icon.get().paintIcon(this, g2, 8, 8);
             textX = 8 + ICON + 8;

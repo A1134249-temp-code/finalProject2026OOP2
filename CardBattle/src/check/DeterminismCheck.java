@@ -2,6 +2,7 @@ package check;
 
 import battle.AutoCommandSource;
 import battle.BattleContext;
+import battle.BattleLogger;
 import battle.BattleResult;
 import battle.CommandSource;
 import battle.Replay;
@@ -15,6 +16,7 @@ import data.LevelDef;
 import data.PartyMember;
 import entity.GameCharacter;
 import entity.SpeedDice;
+import entity.StatusType;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +36,9 @@ import java.util.stream.Stream;
  *     （ReplayCommandSource + 嚴格模式）重播 -> 勝負、回合數、每回合「交鋒結算」之後的紀錄完全一致，指令剛好用完。
  *  2. 含反悔步驟（先配置 -> 取消 -> 改配）的錄製，重播後一樣一致。
  *  3. 同一 seed 跑兩次 run()，完整紀錄完全相同。
- *  4. 掃描 battle / entity / effect / strategy 原始碼裡的禁用 API。
+ *  4. 同一 seed 以「有記錄」與 BattleLogger.NONE 各打一次：勝負、回合數、每個角色最後的 HP 與狀態完全相同
+ *     （不記錄時會跳過組訊息字串，這一項確認跳過的部分沒有影響戰鬥）。
+ *  5. 掃描 battle / entity / effect / strategy 原始碼裡的禁用 API。
  * 執行: java -cp out check.DeterminismCheck
  */
 public class DeterminismCheck {
@@ -126,6 +130,7 @@ public class DeterminismCheck {
         replayConsistency(data, party);
         regretSteps(data, party);
         sameSeedTwice(data, party);
+        loggedVsSilent(data, party);
         forbiddenApis();
 
         System.exit(checker.finish());
@@ -168,6 +173,62 @@ public class DeterminismCheck {
         long ms = (System.nanoTime() - started) / 1_000_000;
         check(same == total, "勝負、回合數、交鋒紀錄完全一致：" + same + "/" + total + "（我方勝 " + wins + " 場、最長 "
                 + maxTurns + " 回合、共 " + ms + " ms）" + (problems.isEmpty() ? "" : "  不一致：" + problems));
+        check(total == 40, "（樣本數 40 場）");
+    }
+
+    /** 戰鬥結束時每個角色的狀態：名稱、HP、各種狀態的層數（本回合與下回合）。 */
+    static List<String> finalStates(BattleContext ctx) {
+        List<String> out = new ArrayList<>();
+        for (GameCharacter c : ctx.allCharacters()) {
+            StringBuilder sb = new StringBuilder(c.getName() + " HP " + c.getHp() + "/" + c.getMaxHp());
+            for (StatusType t : StatusType.values()) {
+                sb.append(' ').append(t.name()).append(' ').append(c.getStatus(t)).append('/').append(c.getPendingStatus(t));
+            }
+            out.add(sb.toString());
+        }
+        return out;
+    }
+
+    static void loggedVsSilent(GameData data, List<PartyMember> party) {
+        checker.section("[有記錄與 BattleLogger.NONE：4 關 x 10 個 seed]");
+        int total = 0;
+        int sameResult = 0;
+        int sameTurns = 0;
+        int sameStates = 0;
+        List<String> problems = new ArrayList<>();
+        for (LevelDef level : data.levels().subList(0, Math.min(4, data.levels().size()))) {
+            for (long seed = 1; seed <= 10; seed++) {
+                total++;
+                BattleSetup a = data.createBattle(level, party);
+                List<String> log = new ArrayList<>();
+                BattleContext logged = new BattleContext(a.allies(), a.enemies(), a.laterWaves(), log::add,
+                        new Random(seed), new AutoCommandSource(new Random(seed * 31 + 7)));
+                BattleResult loggedResult = logged.run();
+                BattleSetup b = data.createBattle(level, party);
+                BattleContext silent = new BattleContext(b.allies(), b.enemies(), b.laterWaves(), BattleLogger.NONE,
+                        new Random(seed), new AutoCommandSource(new Random(seed * 31 + 7)));
+                BattleResult silentResult = silent.run();
+                if (loggedResult == silentResult) {
+                    sameResult++;
+                } else {
+                    problems.add(level.id() + " seed " + seed + " 勝負");
+                }
+                if (logged.getTurn() == silent.getTurn()) {
+                    sameTurns++;
+                } else {
+                    problems.add(level.id() + " seed " + seed + " 回合數");
+                }
+                if (finalStates(logged).equals(finalStates(silent))) {
+                    sameStates++;
+                } else {
+                    problems.add(level.id() + " seed " + seed + " 角色狀態");
+                }
+            }
+        }
+        String detail = problems.isEmpty() ? "" : "  不一致：" + problems;
+        check(sameResult == total, "勝負相同：" + sameResult + "/" + total + detail);
+        check(sameTurns == total, "回合數相同：" + sameTurns + "/" + total);
+        check(sameStates == total, "每個角色最後的 HP 與狀態相同：" + sameStates + "/" + total);
         check(total == 40, "（樣本數 40 場）");
     }
 

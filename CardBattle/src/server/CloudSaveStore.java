@@ -1,11 +1,10 @@
 package server;
 
 import data.DataException;
+import data.FileUtil;
 import data.JsonFiles;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -51,11 +50,7 @@ public class CloudSaveStore {
                 saves.clear();
                 savedAt.clear();
                 System.err.println("[Server] 雲端存檔檔案無法讀取，已當作空的：" + e.getMessage());
-                try {
-                    Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-                } catch (java.io.IOException ignored) {
-                    // 備份失敗不影響 Server
-                }
+                FileUtil.moveAside(file);                  // 備份失敗不影響 Server
             }
         }
     }
