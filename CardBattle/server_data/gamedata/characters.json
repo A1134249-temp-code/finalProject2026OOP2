@@ -1,6 +1,6 @@
 {
-  "defaultDeck": ["light_slash", "light_slash", "light_slash", "chain_slash", "bleed_stab", "charge_slash", "guard_block", "guard_block", "guard_block", "breath_stance", "breath_stance", "heavy_strike"],
-  "starterCards": ["light_slash", "chain_slash", "plunder_slash", "bleed_stab", "pierce_through", "charge_slash", "guard_block", "breath_stance", "heavy_strike", "counter_stance"],
+  "defaultDeck": ["light_slash", "light_slash", "chain_slash", "bleed_stab", "bleed_stab", "charge_slash", "heavy_strike", "heavy_strike", "guard_block", "guard_block", "breath_stance", "breath_stance"],
+  "starterCards": ["light_slash", "chain_slash", "plunder_slash", "bleed_stab", "pierce_through", "charge_slash", "guard_block", "breath_stance", "heavy_strike", "counter_stance", "ambush", "deflect"],
   "players": [
     {
       "id": "hero", "name": "勇者", "iconPath": "characters/hero.png",
@@ -13,22 +13,62 @@
       "hp": 26, "speedMin": 2, "speedMax": 5, "diceCount": 2,
       "slashRes": 1.0, "pierceRes": 1.0, "bluntRes": 1.0,
       "maxCost": 5, "startCost": 3, "costRegen": 2
+    },
+    {
+      "id": "archer", "name": "弓手", "iconPath": "characters/archer.png",
+      "hp": 22, "speedMin": 3, "speedMax": 7, "diceCount": 2,
+      "slashRes": 1.0, "pierceRes": 1.2, "bluntRes": 1.2,
+      "maxCost": 5, "startCost": 3, "costRegen": 2
+    },
+    {
+      "id": "berserker", "name": "狂戰士", "iconPath": "characters/berserker.png",
+      "hp": 36, "speedMin": 1, "speedMax": 4, "diceCount": 3,
+      "slashRes": 0.8, "pierceRes": 1.0, "bluntRes": 1.2,
+      "maxCost": 6, "startCost": 3, "costRegen": 3
     }
   ],
   "enemies": [
     {
       "id": "puppet", "name": "木偶", "iconPath": "characters/puppet.png",
       "hp": 30, "speedMin": 1, "speedMax": 5, "diceCount": 2,
-      "slashRes": 0.5, "pierceRes": 1.5, "bluntRes": 1.0,
+      "slashRes": 0.75, "pierceRes": 1.5, "bluntRes": 1.0,
       "maxCost": 5, "startCost": 3, "costRegen": 2,
       "deckCardIds": ["puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_combo", "puppet_combo", "puppet_combo"]
     },
     {
       "id": "puppet_heavy", "name": "重擊木偶", "iconPath": "characters/puppet.png",
-      "hp": 30, "speedMin": 1, "speedMax": 5, "diceCount": 2,
-      "slashRes": 0.5, "pierceRes": 1.5, "bluntRes": 1.0,
-      "maxCost": 5, "startCost": 3, "costRegen": 2,
+      "hp": 32, "speedMin": 1, "speedMax": 5, "diceCount": 2,
+      "slashRes": 0.75, "pierceRes": 1.5, "bluntRes": 1.0,
+      "maxCost": 5, "startCost": 3, "costRegen": 3,
       "deckCardIds": ["puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_combo", "puppet_combo", "puppet_combo", "puppet_combo", "puppet_combo", "puppet_combo"]
+    },
+    {
+      "id": "puppet_small", "name": "小木偶", "iconPath": "characters/puppet.png",
+      "hp": 24, "speedMin": 2, "speedMax": 6, "diceCount": 1,
+      "slashRes": 0.75, "pierceRes": 1.5, "bluntRes": 1.0,
+      "maxCost": 5, "startCost": 3, "costRegen": 2,
+      "deckCardIds": ["puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_combo", "puppet_combo", "puppet_combo"]
+    },
+    {
+      "id": "puppet_guard", "name": "盾木偶", "iconPath": "characters/puppet.png",
+      "hp": 38, "speedMin": 1, "speedMax": 4, "diceCount": 2,
+      "slashRes": 1.0, "pierceRes": 0.5, "bluntRes": 1.5,
+      "maxCost": 5, "startCost": 3, "costRegen": 3,
+      "deckCardIds": ["puppet_brace", "puppet_brace", "puppet_brace", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash"]
+    },
+    {
+      "id": "puppet_thorn", "name": "荊棘木偶", "iconPath": "characters/puppet.png",
+      "hp": 30, "speedMin": 3, "speedMax": 6, "diceCount": 2,
+      "slashRes": 1.5, "pierceRes": 1.0, "bluntRes": 0.75,
+      "maxCost": 5, "startCost": 3, "costRegen": 2,
+      "deckCardIds": ["thorn_jab", "thorn_jab", "thorn_jab", "thorn_jab", "thorn_jab", "thorn_jab", "thorn_lash", "thorn_lash", "thorn_lash", "puppet_swing", "puppet_swing", "puppet_swing"]
+    },
+    {
+      "id": "puppet_captain", "name": "木偶隊長", "iconPath": "characters/puppet.png",
+      "hp": 120, "speedMin": 2, "speedMax": 6, "diceCount": 4,
+      "slashRes": 0.75, "pierceRes": 1.0, "bluntRes": 1.0,
+      "maxCost": 6, "startCost": 4, "costRegen": 3,
+      "deckCardIds": ["captain_cleave", "captain_cleave", "captain_cleave", "captain_roar", "captain_roar", "captain_hammer", "captain_hammer", "captain_hammer", "puppet_smash", "puppet_smash", "puppet_brace", "puppet_brace"]
     }
   ]
 }
