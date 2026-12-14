@@ -241,7 +241,7 @@ java -Dcardbattle.server=127.0.0.1:19999 -cp out gui.GuiMain
    ```bat
    if not exist test_logs mkdir test_logs
    if exist test_logs\cmd_summary.txt del test_logs\cmd_summary.txt
-   for %c in (EffectCheck RulesCheck ClashLogParserCheck DataCheck GuiFlowCheck AppFlowCheck NetCheck DeterminismCheck DependencyCheck ReplayCheck ProgressionCheck SyncCheck ServerAdminCheck) do @(java -Dstdout.encoding=UTF-8 -Djava.awt.headless=true -cp out check.%c > test_logs\%c.txt 2>&1 && echo %c PASS || echo %c FAIL) >> test_logs\cmd_summary.txt
+   for %c in (EffectCheck RulesCheck ClashLogParserCheck DataCheck GuiFlowCheck AppFlowCheck NetCheck DeterminismCheck DependencyCheck ReplayCheck ProgressionCheck SyncCheck ServerAdminCheck) do @(java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djava.awt.headless=true -cp out check.%c > test_logs\%c.txt 2>&1 && echo %c PASS || echo %c FAIL) >> test_logs\cmd_summary.txt
    type test_logs\cmd_summary.txt
    ```
    - 完整輸出會存放在 `test_logs\<檢查名稱>.txt`（若寫入 `.bat` 批次檔執行，須將指令中的 `%c` 改為 `%%c`）。
@@ -269,7 +269,7 @@ powershell -ExecutionPolicy Bypass -File .\run_checks.ps1 -Verbose     # 印出�
 ```
 終端機每個檢查一行（例如 `DataCheck  272/272  2.0s`），最後一行 `ALL PASSED` 就是全部通過，否則是 `FAILED: n`
 並列出失敗的項目。各檢查的完整輸出在 `test_logs\`，彙整在 `test_logs\summary.txt`。判斷依據是每個程序的結束碼。
-個別執行：`java "-Dstdout.encoding=UTF-8" -Djava.awt.headless=true -cp out check.DataCheck`（加 `-v` 印出每一項）。
+個別執行：`java "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8" -Djava.awt.headless=true -cp out check.DataCheck`（加 `-v` 印出每一項）。
 
 | 檢查 | 保護什麼 |
 |---|---|
@@ -287,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File .\run_checks.ps1 -Verbose     # 印出�
 | `SyncCheck` | 資料同步、熱重載、檢查遊戲資料與修復 |
 | `ServerAdminCheck` | 管理介面的資料編輯、衝突保護、版本資訊與還原 |
 
-所有檢查讀取的遊戲資料是測試專用的 resources/test/gamedata/（調整正式資料的數值不會讓檢查失敗），並使用暫存資料夾與系統分配的埠號，不會動到 resources/data與server_data。
+所有檢查讀取的遊戲資料是測試專用的 `resources/test/gamedata/`（調整正式資料的數值不會讓檢查失敗），並使用暫存資料夾與系統分配的埠號，不會動到 `resources/data` 與 `server_data`。
 
 ## 6. 專案結構
 ```
