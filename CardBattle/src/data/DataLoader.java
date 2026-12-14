@@ -718,12 +718,9 @@ public final class DataLoader {
     }
 
     private static void backupBroken(Path file, List<String> warnings) {
-        try {
-            Path backup = file.resolveSibling(file.getFileName() + ".broken");
-            Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
+        Path backup = FileUtil.moveAside(file);         // 備份失敗不影響遊戲
+        if (backup != null) {
             warnings.add("原存檔已另存為 " + backup.getFileName());
-        } catch (IOException ignored) {
-            // 備份失敗不影響遊戲
         }
     }
 

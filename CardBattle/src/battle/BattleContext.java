@@ -62,8 +62,9 @@ public class BattleContext {
         this.strictCommands = strict;
     }
 
-    public boolean isStrictCommands() {
-        return strictCommands;
+    /** logger 是否會輸出；false 時可以跳過組訊息字串（BattleLogger.NONE）。 */
+    public boolean isLogging() {
+        return logger.enabled();
     }
 
     /** SelectionState 遇到不合法指令時呼叫：嚴格模式（重播驗證）丟出 replay_illegal，一般模式寫一行 [錯誤]。 */
@@ -101,7 +102,9 @@ public class BattleContext {
 
     // ---- 狀態切換 ----
     public void setState(BattleState next) {
-        logger.log("  >> 進入階段: " + next.getName());
+        if (logger.enabled()) {
+            logger.log("  >> 進入階段: " + next.getName());
+        }
         this.state = next;
     }
 
@@ -197,7 +200,7 @@ public class BattleContext {
     // ---- 目標判定 ----
     /** 依目前的配置重新計算所有骰子的實際目標。 */
     public void refreshTargeting() {
-        targetingEvents = TargetingResolver.resolve(aliveDice(allies), aliveDice(enemies));
+        targetingEvents = TargetingResolver.resolve(aliveDice(allies), aliveDice(enemies), isLogging());
     }
 
     public List<String> getTargetingEvents() {

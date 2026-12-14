@@ -14,6 +14,9 @@ public final class BoardRenderer {
     }
 
     public static void render(BattleContext ctx) {
+        if (!ctx.isLogging()) {         // 盤面只是文字輸出、不改任何狀態，沒人看就不組字串
+            return;
+        }
         ctx.log("");
         ctx.log("------------- 第 " + ctx.getTurn() + " 回合 · 配置階段 -------------");
         renderSide(ctx, "【我方陣營】", ctx.getAllies(), true);

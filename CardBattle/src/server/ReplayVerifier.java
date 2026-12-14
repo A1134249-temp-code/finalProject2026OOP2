@@ -1,6 +1,7 @@
 package server;
 
 import battle.BattleContext;
+import battle.BattleLogger;
 import battle.BattleResult;
 import battle.Replay;
 import battle.ReplayCommandSource;
@@ -113,7 +114,7 @@ public final class ReplayVerifier implements AutoCloseable {
     private static String run(GameData data, LeaderboardEntry entry, Replay replay) {
         BattleSetup setup = data.createBattle(data.level(entry.levelId()), entry.party());    // 與 Client 同一條路徑
         ReplayCommandSource source = new ReplayCommandSource(replay);
-        BattleContext ctx = new BattleContext(setup.allies(), setup.enemies(), setup.laterWaves(), line -> { },
+        BattleContext ctx = new BattleContext(setup.allies(), setup.enemies(), setup.laterWaves(), BattleLogger.NONE,
                 new Random(replay.seed()), source);
         ctx.setStrictCommands(true);
         BattleResult result = ctx.run();
