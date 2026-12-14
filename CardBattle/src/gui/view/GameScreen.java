@@ -1,9 +1,16 @@
 package gui.view;
 
+import entity.SpeedDice;
+
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Container;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * 整個遊戲畫面（視窗的內容）：JLayeredPane 根容器。
@@ -369,6 +376,80 @@ public class GameScreen extends RootLayeredPane {
     /** 目前底層顯示的是哪個狀態（STATE_A / STATE_B / STATE_D）。 */
     public String getVisibleState() {
         return visibleState;
+    }
+
+    // ---- 新手教學 ----
+    /** 教學要框起來的區塊。 */
+    public enum GuideTarget { HAND, ENEMY_INFO, START_BUTTON, COMBAT_LOG }
+
+    private TutorialLayer guideLayer;
+
+    /** 教學提示層：第一次呼叫時才加進畫面（一般戰鬥不會有這一層）。 */
+    public TutorialLayer guideLayer() {
+        if (guideLayer == null) {
+            guideLayer = new TutorialLayer();
+            add(guideLayer, Integer.valueOf(JLayeredPane.PALETTE_LAYER + 50));    // 動畫層之上、詳情覆蓋層之下
+            revalidate();
+        }
+        return guideLayer;
+    }
+
+    /** 目前畫面上代表這些骰子的按鈕（狀態 A 的角色骰子、或狀態 B 敵方資訊裡的骰子）。 */
+    public List<Component> diceButtons(Collection<SpeedDice> dice) {
+        List<Component> out = new ArrayList<>();
+        collectDice(visibleCard(), dice, out);
+        return out;
+    }
+
+    private void collectDice(Container c, Collection<SpeedDice> dice, List<Component> out) {
+        for (Component child : c.getComponents()) {
+            if (child instanceof SpeedDiceButton b && dice.contains(b.getDie())) {
+                out.add(b);
+            } else if (child instanceof Container cc) {
+                collectDice(cc, dice, out);
+            }
+        }
+    }
+
+    private Container visibleCard() {
+        return switch (visibleState) {
+            case STATE_B -> stateB;
+            case STATE_D -> cinema;
+            default -> stateA;
+        };
+    }
+
+    /** 目前畫面上說明框盡量不要蓋住的區塊：狀態 A = 雙方角色；狀態 B = 懸停預覽與交鋒預覽。 */
+    public List<Component> guideAvoid() {
+        return switch (visibleState) {
+            case STATE_B -> stateB.guideAvoidAreas();
+            case STATE_D -> List.of();
+            default -> stateA.characterCards();
+        };
+    }
+
+    public Component guideTarget(GuideTarget target) {
+        return switch (target) {
+            case HAND -> stateB.handArea();
+            case ENEMY_INFO -> stateB.enemyInfoArea();
+            case COMBAT_LOG -> stateA.getCombatLog();
+            case START_BUTTON -> findStartButton(stateA);
+        };
+    }
+
+    private Component findStartButton(Container c) {
+        for (Component child : c.getComponents()) {
+            if (child instanceof javax.swing.AbstractButton b && b.getAction() == stateA.getStartAction()) {
+                return b;
+            }
+            if (child instanceof Container cc) {
+                Component hit = findStartButton(cc);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
     }
 
     // ---- 覆蓋層（狀態 C） ----

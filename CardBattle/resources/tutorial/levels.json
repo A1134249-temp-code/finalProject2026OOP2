@@ -1,0 +1,5 @@
+{
+  "levels": [
+    {"id": "tutorial", "name": "新手教學", "prerequisites": [], "enemies": [{"characterId": "puppet", "name": "木偶A"}]}
+  ]
+}

@@ -7,8 +7,10 @@ resources/
 ├─ images/characters/   角色圖示（對應 characters.json 的 iconPath）
 ├─ images/cards/        卡牌圖示（對應 cards.json 的 iconPath）
 ├─ manual/client.md     使用手冊（主畫面「說明」顯示的內容；不在資料同步範圍內）
+├─ tutorial/            新手教學專用的 cards / characters / levels（格式同 data/；不在資料同步範圍內）
 ├─ test/                自動化檢查用的基準檔案（遊戲本身不讀）
-│  ├─ golden_battle.log          固定 seed 的基準戰鬥紀錄
+│  ├─ gamedata/                  檢查專用的 cards / characters / levels（檢查只讀這份，不讀 data/）
+│  ├─ golden_battle.log          固定 seed 的基準戰鬥紀錄（以 test/gamedata 產生）
 │  └─ legacy_effect_cards.json   使用舊 effectIds 格式的測試卡（驗證舊格式轉換）
 └─ data/
    ├─ cards.json        卡牌全集                           ┐
@@ -22,6 +24,12 @@ resources/
 ```
 請在專案根目錄（有 `resources` 的那一層）執行遊戲。也可以用
 `-Dcardbattle.data=資料夾`／`-Dcardbattle.images=資料夾` 指定位置。
+
+`tutorial/` 是新手教學自己的資料：教學的說明文字與固定 seed 的示範情境都依賴這裡的數值，
+所以和 `data/` 分開，伺服器更新遊戲資料時不會影響教學。修改後要確認 `AppFlowCheck` 的新手教學檢查仍然通過。
+
+`test/gamedata/` 是檢查的固定基準：調整正式的 `data/` 不會讓檢查失敗，檢查只確認正式資料能正常載入。
+只有要改變檢查的基準時，才同時修改 `test/gamedata/` 與對應的檢查。
 
 `golden_battle.log` 只有在刻意改變戰鬥規則、同時把 `RULES_VERSION` 加 1 時，才可以用 `check.GoldenBattleLog` 重新產生；
 其他時候和它不同，就代表規則被意外改變了。

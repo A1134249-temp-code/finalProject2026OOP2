@@ -25,6 +25,8 @@ public class MainMenuScene extends JPanel implements Scene {
     private final JLabel cloudLabel = Box.muted(" ");
     private final JLabel dataLabel = Box.muted(" ");
     private final WireButton startButton = new WireButton("開始遊戲", WireButton.Kind.BIG);
+    private final WireButton tutorialButton = new WireButton("新手教學", WireButton.Kind.BIG);
+    private final JLabel tutorialHint = Box.muted("第一次玩？建議先從「新手教學」開始");
     private final WireButton deckButton = new WireButton("隊伍整備", WireButton.Kind.BIG);
     private final WireButton exitButton = new WireButton("離開遊戲", WireButton.Kind.BIG);
     private final WireButton renameButton = new WireButton("修改名稱", WireButton.Kind.LINK);
@@ -60,8 +62,11 @@ public class MainMenuScene extends JPanel implements Scene {
         center.add(javax.swing.Box.createVerticalGlue());
         center.add(title);
         center.add(sub);
-        center.add(javax.swing.Box.createVerticalStrut(48));
-        for (WireButton b : new WireButton[]{startButton, deckButton, exitButton}) {
+        center.add(javax.swing.Box.createVerticalStrut(32));
+        tutorialHint.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center.add(tutorialHint);
+        center.add(javax.swing.Box.createVerticalStrut(12));
+        for (WireButton b : new WireButton[]{startButton, tutorialButton, deckButton, exitButton}) {
             b.setPreferredSize(new Dimension(280, 58));
             b.setMaximumSize(new Dimension(280, 58));
             b.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -107,6 +112,7 @@ public class MainMenuScene extends JPanel implements Scene {
         add(bottom, BorderLayout.SOUTH);
 
         startButton.addActionListener(e -> app.showLevelSelect());
+        tutorialButton.addActionListener(e -> app.startTutorial());
         deckButton.addActionListener(e -> app.showDeckBuild());
         exitButton.addActionListener(e -> app.exitGame());
         sandboxButton.addActionListener(e -> app.showSandboxSetup());
@@ -121,6 +127,8 @@ public class MainMenuScene extends JPanel implements Scene {
     public void onShow() {
         playerLabel.setText(app.save().displayName());
         codeLabel.setText(app.save().transferCode());
+        // 還沒通關任何關卡 = 新玩家：提示先玩教學（保留空白高度，按鈕位置不跳動）
+        tutorialHint.setText(app.save().clearedLevels().isEmpty() ? "第一次玩？建議先從「新手教學」開始" : " ");
         updateCloud(app.online().status());
         updateData(app.online().dataStatus());
         feedback.setText(" ");
@@ -186,6 +194,8 @@ public class MainMenuScene extends JPanel implements Scene {
     public JLabel cloudLabel() { return cloudLabel; }
     public JLabel dataLabel() { return dataLabel; }
     public WireButton startButton() { return startButton; }
+    public WireButton tutorialButton() { return tutorialButton; }
+    public JLabel tutorialHint() { return tutorialHint; }
     public WireButton deckButton() { return deckButton; }
     public WireButton exitButton() { return exitButton; }
     public WireButton renameButton() { return renameButton; }
