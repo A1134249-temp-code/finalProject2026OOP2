@@ -12,7 +12,7 @@
   - `DependencyCheck`：Client 不依賴 Server、Server 借用 GUI 的白名單、無頭模式不用 Swing／AWT、共用套件的 static 欄位不可變、程式碼中沒有秘密、Server 不讀 `resources/`、只有 Client 端呼叫 `defaultClientDataDir()`、註解與 README 沒有開發階段或章節編號、手冊只用 Big5 字元
   - `DeterminismCheck`：`battle`、`entity`、`effect`、`strategy` 沒有禁用的亂數、時間 API 與雜湊表
   - `EffectCheck`：戰鬥結果和基準紀錄相同
-  - `DataCheck`：`resources/data/` 的遊戲資料能載入
+  - `DataCheck`：`resources/data/` 與 `server_data/gamedata/` 的遊戲資料都能載入
   - `ServerAdminCheck`：資料格式說明中的範例能通過驗證
 - **CI 沒有涵蓋的項目**，請照下方清單確認。其中「Model 不依賴 GUI」與「Client 不讀寫 `server_data/`」看起來像依賴規則，但目前**沒有**自動檢查。
 - **可以由 AI 交叉審查**，但有兩個條件：
@@ -45,7 +45,7 @@
 
 **遊戲資料**（有修改時）
 - [ ] 沒有修改既有的 id
-- [ ] `resources/data/` 與 `server_data/gamedata/` 的三個檔案逐位元組相同（`server_data/gamedata/` 那份目前沒有自動載入檢查）
+- [ ] `resources/data/` 與 `server_data/gamedata/` 的三個檔案逐位元組相同
 - [ ] 清單欄位沒有重複項目；敵方專用卡已標 `enemyOnly`
 - [ ] 平衡改動附有理由；引用的模擬結果附有工具
 - [ ] 已決定是否清空受影響關卡的排行榜

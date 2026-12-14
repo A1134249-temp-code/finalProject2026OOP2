@@ -48,7 +48,11 @@ import java.util.stream.Stream;
 public class DataCheck {
 
     private static Checker checker;                 // main 一開始建立（依參數決定是否詳細輸出）
-    private static final Path REAL_DATA = Path.of("resources", "data");
+    /** 測試專用的遊戲資料（數量、卡名等具體斷言都以這份為準）。 */
+    private static final Path TEST_DATA = TestEnv.TEST_DATA;
+    /** 隨遊戲附上的正式資料：只檢查能不能載入，不對內容做具體斷言（調數值不會讓檢查失敗）。 */
+    private static final Path SHIPPED_DATA = Path.of("resources", "data");
+    private static final Path SERVER_GAMEDATA = Path.of("server_data", "gamedata");
 
     private static void check(boolean ok, String message) {
         checker.check(ok, message);
@@ -126,7 +130,7 @@ public class DataCheck {
     /** 榜單 verified / dataVersion 讀寫與舊檔相容；個人紀錄 uploadState / replay 與舊檔遷移。 */
     static void leaderboardAndHistoryRecords() throws Exception {
         checker.section("[榜單 verified / dataVersion、個人紀錄 uploadState / 重播的讀寫與舊檔遷移]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         List<PartyMember> party = d.partySnapshot(d.newPlayerSave(new java.util.Random(1)));
         LeaderboardEntry v = new LeaderboardEntry("Ann", "0001", "level_1", 5, 10L, party, "owner-a", true, "ab".repeat(32));
         Map<String, Object> serverJson = data.LeaderboardCodec.toJson(v, true);
@@ -204,8 +208,12 @@ public class DataCheck {
 
     // ------------------------------------------------------------------
     static void realDataLoads() {
-        checker.section("[實際資料檔 resources/data/]");
-        GameData d = DataLoader.load(REAL_DATA);
+        checker.section("[正式資料可以載入；測試資料 resources/test/gamedata/ 的內容]");
+        for (Path shipped : List.of(SHIPPED_DATA, SERVER_GAMEDATA)) {
+            String error = loadError(shipped);
+            check(error == null, shipped + " 的正式資料可以載入" + (error == null ? "" : "：" + error));
+        }
+        GameData d = DataLoader.load(TEST_DATA);
         check(d.cards().size() == 19 && d.characters().size() == 4 && d.levels().size() == 4,
                 "cards 19 張 / characters 4 個（我方 2 + 敵方 2）/ levels 4 關  實際: " + d.cards().size() + "/" + d.characters().size() + "/" + d.levels().size());
         check(d.playerCharacters().stream().map(c -> c.name()).toList().equals(List.of("勇者", "盾兵")), "我方可控角色：勇者、盾兵");
@@ -234,7 +242,7 @@ public class DataCheck {
 
     static void battleFromData() {
         checker.section("[JSON -> 戰局（與原本寫死的內容一致）]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         PlayerSave save = d.newPlayerSave();
         BattleSetup s = d.createBattle(d.level("level_1"), save);
         check(s.allies().stream().map(GameCharacter::getName).toList().equals(List.of("勇者", "盾兵"))
@@ -276,7 +284,7 @@ public class DataCheck {
     }
 
     // ------------------------------------------------------------------
-    /** 複製 resources/data 到暫存資料夾，並對指定檔案做字串替換。 */
+    /** 複製測試資料到暫存資料夾，並對指定檔案做字串替換。 */
     // ================= 效果格式、驗證規則與舊格式轉換 =================
     /** 在 cards.json 最前面插入一張測試卡（id = eff_test），其餘資料不變。 */
     private static Path withCard(String cardJson) throws IOException {
@@ -300,7 +308,7 @@ public class DataCheck {
 
     static void effectFormat() throws IOException {
         checker.section("[cards.json 效果格式、驗證規則與舊格式轉換]");
-        GameData real = DataLoader.load(REAL_DATA);
+        GameData real = DataLoader.load(TEST_DATA);
         // 正式卡的效果寫法
         CardDef plunder = real.card("plunder_slash");
         CardDef breath = real.card("breath_stance");
@@ -312,7 +320,7 @@ public class DataCheck {
                 "調息架勢：卡 ON_USE + restore_cost(1)，骰子本身沒有效果");
         check(charge.dice().get(0).effects().get(0).trigger() == entity.EffectTrigger.ON_CLASH_WIN
                 && charge.dice().get(0).effects().get(0).actionId().equals("strength"), "蓄力斬：骰 ON_CLASH_WIN + strength(1)");
-        String raw = Files.readString(REAL_DATA.resolve("cards.json"), StandardCharsets.UTF_8);
+        String raw = Files.readString(TEST_DATA.resolve("cards.json"), StandardCharsets.UTF_8);
         check(!raw.contains("effectIds"), "專案內的 cards.json 已全面改成新格式（沒有 effectIds）");
 
         // 舊格式自動轉換
@@ -407,11 +415,11 @@ public class DataCheck {
     }
 
     // ================= characters.json 格式與角色獎勵 =================
-    /** 複製 resources/data，依序套用多筆 {檔名, 原文, 取代} 的替換。 */
+    /** 複製測試資料，依序套用多筆 {檔名, 原文, 取代} 的替換。 */
     private static Path edited(String[]... edits) throws IOException {
         Path dir = Files.createTempDirectory("cb-data16");
         for (String name : List.of("cards.json", "characters.json", "levels.json")) {
-            String text = Files.readString(REAL_DATA.resolve(name), StandardCharsets.UTF_8);
+            String text = Files.readString(TEST_DATA.resolve(name), StandardCharsets.UTF_8);
             for (String[] e : edits) {
                 if (e[0].equals(name)) {
                     check(text.contains(e[1]), "（測試準備）" + name + " 含有要替換的文字");
@@ -432,7 +440,7 @@ public class DataCheck {
 
     static void charactersFormatAndRewards() throws IOException {
         checker.section("[characters.json 兩個陣列 / 共用預設牌組 / enemyOnly / 角色獎勵 / 存檔格式 v2]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         check(d.playerCharacters().stream().map(c -> c.id()).toList().equals(List.of("hero", "shield"))
                         && d.enemyCharacters().stream().map(c -> c.id()).toList().equals(List.of("puppet", "puppet_heavy")),
                 "players = 勇者、盾兵；enemies = puppet、puppet_heavy（faction 由所在陣列決定）");
@@ -531,7 +539,7 @@ public class DataCheck {
     private static Path tempData(String file, String from, String to) throws IOException {
         Path dir = Files.createTempDirectory("cb-data");
         for (String name : List.of("cards.json", "characters.json", "levels.json")) {
-            String text = Files.readString(REAL_DATA.resolve(name), StandardCharsets.UTF_8);
+            String text = Files.readString(TEST_DATA.resolve(name), StandardCharsets.UTF_8);
             if (name.equals(file)) {
                 check(text.contains(from), "（測試準備）" + file + " 含有要替換的文字");
                 text = text.replace(from, to);
@@ -584,7 +592,7 @@ public class DataCheck {
     // ------------------------------------------------------------------
     static void activePartyAndWaves() throws IOException {
         checker.section("[上陣隊伍 activePartyIds 與多波次 waves]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         Path dir = Files.createTempDirectory("cb-party");
         PlayerSave base = DataLoader.loadSave(d, dir).save();
         check(base.activePartyIds().equals(List.of("hero", "shield")), "新存檔預設全部我方角色上陣 -> " + base.activePartyIds());
@@ -649,7 +657,7 @@ public class DataCheck {
         check(e2 == null, "某波敵人 4 人 -> 允許 -> " + e2);
         String e3 = loadError(tempData("levels.json", w1, "\"waves\": [[], [\n          { \"characterId\": \"puppet\", \"name\": \"木偶A\" },"));
         check(e3 != null && e3.contains("1~4"), "某波 0 人 -> 拒絕 -> " + e3);
-        check(loadError(REAL_DATA) == null, "跨波次同名（木偶A 出現在兩波）合法");
+        check(loadError(TEST_DATA) == null, "跨波次同名（木偶A 出現在兩波）合法");
     }
 
     // ------------------------------------------------------------------
@@ -671,7 +679,7 @@ public class DataCheck {
         check(!mixed.isUnlocked(Set.of("b")) && !mixed.isUnlocked(Set.of("a")) && mixed.isUnlocked(Set.of("a", "c")),
                 "[\"a\",[\"b\",\"c\"]]：a 必須通關，且 b、c 至少一個");
 
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         PlayerSave fresh = d.newPlayerSave();
         check(d.availableLevels(fresh).stream().map(LevelDef::id).toList().equals(List.of("level_1")), "新存檔只有 level_1 可玩");
         PlayerSave c1 = fresh.withLevelCleared(d.level("level_1"));
@@ -695,7 +703,7 @@ public class DataCheck {
     // ------------------------------------------------------------------
     static void saveAndDeckRules() throws IOException {
         checker.section("[玩家存檔與組牌規則]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         Path dir = Files.createTempDirectory("cb-save");
 
         DataLoader.LoadedSave none = DataLoader.loadSave(d, dir);
@@ -768,7 +776,7 @@ public class DataCheck {
     // ------------------------------------------------------------------
     static void playerIdentityAndLeaderboard() throws IOException {
         checker.section("[玩家識別、舊存檔遷移、排行榜、訓練場設定]");
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         PlayerSave fresh = d.newPlayerSave(new java.util.Random(3));
         check(fresh.playerName().equals("Player") && fresh.playerTag().matches("\\d{4}"), "新存檔：名稱 Player、4 位數 Tag：" + fresh.displayName());
         check(fresh.withName("小明").playerTag().equals(fresh.playerTag()) && fresh.withName("小明").displayName().endsWith("#" + fresh.playerTag()),
@@ -885,7 +893,7 @@ public class DataCheck {
             data.LeaderboardService.Board cached = cache2.get("level_1", b);
             check(cached != null && cached.top().equals(lb.query("level_1", 10, b).top()) && cached.myRank() == 1 && cached.mine().displayName().equals("Bee#0003"),
                     "排行榜快取寫檔後重讀：前幾名與自己的名次都在");
-            check(!Files.exists(REAL_DATA.resolve("leaderboard.json")), "resources/data 已沒有舊的 leaderboard.json");
+            check(!Files.exists(SHIPPED_DATA.resolve("leaderboard.json")), "resources/data 已沒有舊的 leaderboard.json");
 
             // 個人資料類檔案不放進 repo：剛 clone 的專案沒有這些檔案，也要能正常啟動
             Path fresh = Files.createTempDirectory("cb-fresh-client");
@@ -1004,7 +1012,7 @@ public class DataCheck {
         // 盾兵故意不放圖：應該維持佔位
         ResourceManager.setInstance(new ResourceManager(images));
 
-        GameData d = DataLoader.load(REAL_DATA);
+        GameData d = DataLoader.load(TEST_DATA);
         BattleSetup setup = d.createBattle(d.level("level_1"), d.newPlayerSave());
         AtomicReference<GameScreen> screenRef = new AtomicReference<>();
         AtomicReference<GameController> ctrlRef = new AtomicReference<>();
