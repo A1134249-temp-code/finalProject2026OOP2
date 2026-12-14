@@ -530,6 +530,13 @@ public class StateAPanel extends JPanel {
         return planTimeline;
     }
 
+    /** 新手教學：雙方角色的容器（頭像、血條、骰子），說明框盡量不要蓋住。 */
+    List<java.awt.Component> characterCards() {
+        List<java.awt.Component> out = new ArrayList<>(enemyCards);
+        out.addAll(allyCards);
+        return out;
+    }
+
     /** 動畫用：依角色名稱找到對應的容器（找不到回傳 null）。 */
     CharacterCardPanel findCard(String characterName) {
         for (CharacterCardPanel card : allyCards) {

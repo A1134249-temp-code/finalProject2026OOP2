@@ -53,7 +53,9 @@ public class AppController {
 
     // 戰鬥現場
     private GameController battle;
-    private LevelDef battleLevel;                       // null = 木偶訓練場
+    private LevelDef battleLevel;                       // null = 木偶訓練場或新手教學
+    private boolean tutorial;                           // 目前（或上一場）戰鬥是新手教學
+    private TutorialGuide tutorialGuide;
     private List<PartyMember> battleParty = List.of();
     private final List<GameController> retired = new ArrayList<>();    // 檢查用：被丟棄的舊戰鬥
 
@@ -275,12 +277,67 @@ public class AppController {
             return;
         }
         battleLevel = level;
+        tutorial = false;
         beginBattle();
     }
 
     public void startSandbox() {
         battleLevel = null;
+        tutorial = false;
         beginBattle();
+    }
+
+    /**
+     * 新手教學：勇者一人對一隻較弱的木偶，固定 seed，畫面上逐步提示操作。
+     * 和木偶訓練場一樣不存檔、不上傳。角色、卡牌與關卡讀取教學自己的資料（resources/tutorial/），
+     * 不讀遊戲資料與玩家的隊伍、牌組：伺服器更新遊戲資料時不會影響教學，每個人看到的教學也都一樣。
+     */
+    public void startTutorial() {
+        battleLevel = null;
+        tutorial = true;
+        beginBattle();
+    }
+
+    /** 檢查用：目前的戰鬥是不是新手教學。 */
+    public boolean isTutorial() { return tutorial; }
+
+    /** 檢查用：新手教學的提示流程（不是教學時為 null）。 */
+    public TutorialGuide tutorialGuide() { return tutorialGuide; }
+
+    /**
+     * 教學用的固定 seed：第 1 回合木偶會瞄準勇者的速度骰（可以示範應戰），勇者的速度骰都比木偶快，
+     * 手牌有輕斬與放血刺（說明裡用來比較抗性）。修改教學資料後要重新確認這些條件，AppFlowCheck 會檢查。
+     */
+    public static final long TUTORIAL_SEED = 3L;
+
+    public static final Path DEFAULT_TUTORIAL = Path.of("resources", "tutorial");
+    /** 教學資料的關卡 id。 */
+    public static final String TUTORIAL_LEVEL = "tutorial";
+
+    private Path tutorialDir = DEFAULT_TUTORIAL;
+
+    /** 檢查用：改用其他位置的教學資料。 */
+    public void setTutorialDir(Path dir) {
+        this.tutorialDir = dir;
+    }
+
+    /** 讀取教學資料（每次開始教學都重新讀，不快取）。 */
+    public static GameData loadTutorialData(Path dir) {
+        java.util.Map<String, String> texts = new java.util.LinkedHashMap<>();
+        for (String name : List.of("cards.json", "characters.json", "levels.json")) {
+            try {
+                texts.put(name, java.nio.file.Files.readString(dir.resolve(name), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                throw new DataException("無法讀取教學資料：" + dir.resolve(name).toAbsolutePath() + "（" + e.getMessage() + "）", e);
+            }
+        }
+        return DataLoader.loadTexts(texts);
+    }
+
+    private BattleSetup createTutorialBattle() {
+        GameData tutorialData = loadTutorialData(tutorialDir);
+        PlayerSave fresh = tutorialData.newPlayerSave(new java.util.Random(0));      // 只在記憶體裡，不寫檔
+        return tutorialData.createBattle(tutorialData.level(TUTORIAL_LEVEL), tutorialData.partySnapshot(fresh));
     }
 
     private final gui.view.PlaybackSettings playback = new gui.view.PlaybackSettings();   // 自動 / 手動、倍速：跨戰鬥共用
@@ -291,7 +348,8 @@ public class AppController {
         try {
             // 先拍隊伍快照，再用快照建立戰鬥；這份快照就是之後上傳、讓伺服器重播的那份
             battleParty = data.partySnapshot(save);
-            setup = battleLevel != null ? data.createBattle(battleLevel, battleParty) : data.createSandboxBattle(save, sandbox);
+            setup = tutorial ? createTutorialBattle()
+                    : battleLevel != null ? data.createBattle(battleLevel, battleParty) : data.createSandboxBattle(save, sandbox);
         } catch (DataException e) {
             showMessage("無法開始戰鬥", e.getMessage());
             return;
@@ -300,8 +358,20 @@ public class AppController {
         screen.setInputBlocker(() -> !AppRoot.BATTLE.equals(root.currentScene()) || root.overlayCount() > 0);
         battle = new GameController(screen, this::onBattleFinished);
         battle.setRetreatHandler(this::confirmRetreat);
+        tutorialGuide = tutorial ? new TutorialGuide(battle, screen) : null;      // 要在開戰前接上，才收得到第一回合的事件
         root.showBattle();
-        battle.startBattle(setup, seeds.getAsLong());
+        battle.startBattle(setup, tutorial ? TUTORIAL_SEED : seeds.getAsLong());
+    }
+
+    /** 戰鬥結束或撤退後要回去的畫面：正式關卡回選關、教學回主畫面、木偶訓練場回設定畫面。 */
+    private void leaveFinishedBattle(boolean official) {
+        if (official) {
+            showLevelSelect();
+        } else if (tutorial) {
+            showMainMenu();
+        } else {
+            showSandboxSetup();
+        }
     }
 
     /** 撤退確認：線框覆蓋層（右鍵 / 點遮罩 = 取消）。 */
@@ -318,11 +388,7 @@ public class AppController {
     void retreat() {
         boolean official = battleLevel != null;
         disposeBattle();
-        if (official) {
-            showLevelSelect();
-        } else {
-            showSandboxSetup();
-        }
+        leaveFinishedBattle(official);
     }
 
     /** 丟棄目前的戰鬥（執行緒、指令來源、動畫、畫面）。 */
@@ -363,13 +429,7 @@ public class AppController {
         final boolean upload = win && official;
         ResultOverlay overlay = new ResultOverlay(win, turns, newCards, newCharacters, saveError, upload ? "成績上傳中…" : null,
                 this::retry,
-                () -> {
-                    if (official) {
-                        showLevelSelect();
-                    } else {
-                        showSandboxSetup();
-                    }
-                });
+                () -> leaveFinishedBattle(official));
         root.pushOverlay(overlay);
         if (upload) {
             // 正式關卡勝利：先記入本機個人紀錄（每次通關都記，不去重），再在背景自動上傳全球排行榜

@@ -1,0 +1,10 @@
+{
+  "defaultDeck": ["light_slash", "light_slash", "chain_slash", "bleed_stab", "bleed_stab", "charge_slash", "heavy_strike", "heavy_strike", "guard_block", "guard_block", "breath_stance", "breath_stance"],
+  "starterCards": ["light_slash", "chain_slash", "bleed_stab", "charge_slash", "heavy_strike", "guard_block", "breath_stance"],
+  "players": [
+    {"id": "hero", "name": "勇者", "iconPath": "characters/hero.png", "hp": 30, "speedMin": 2, "speedMax": 6, "diceCount": 3, "slashRes": 1.0, "pierceRes": 1.0, "bluntRes": 1.0, "maxCost": 5, "startCost": 3, "costRegen": 2}
+  ],
+  "enemies": [
+    {"id": "puppet", "name": "木偶", "iconPath": "characters/puppet.png", "hp": 20, "speedMin": 1, "speedMax": 4, "diceCount": 1, "slashRes": 0.5, "pierceRes": 1.5, "bluntRes": 1.0, "maxCost": 5, "startCost": 3, "costRegen": 2, "deckCardIds": ["puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_swing", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_smash", "puppet_combo", "puppet_combo", "puppet_combo"]}
+  ]
+}

@@ -34,6 +34,10 @@ public class StateBPanel extends JPanel {
 
         /** 玩家按右鍵取消。 */
         void onCancelRequested();
+
+        /** 玩家選了一張手牌（再點一次取消選取時不通知）。預設不處理。 */
+        default void onCardSelected(Card card) {
+        }
     }
 
     private final JLabel header = new JLabel();
@@ -163,6 +167,9 @@ public class StateBPanel extends JPanel {
         hand.setSelected(selectedCard);
         timeline.setGhost(null, null, null);
         showIdleCloseUp();
+        if (selectedCard != null && listener != null) {
+            listener.onCardSelected(selectedCard);
+        }
     }
 
     void hoverEnemy(SpeedDice enemy, boolean entered) {
@@ -189,6 +196,12 @@ public class StateBPanel extends JPanel {
     public SpeedDiceButton.Hint enemyHintOf(SpeedDice enemy) {
         return enemyInfo.hintOf(enemy);
     }
+
+    /** 新手教學要框起來提示的區塊。 */
+    java.awt.Component handArea() { return hand; }
+    java.awt.Component enemyInfoArea() { return enemyInfo; }
+    /** 新手教學：說明框盡量不要蓋住的區塊（懸停預覽、交鋒預覽）。 */
+    List<java.awt.Component> guideAvoidAreas() { return List.of(closeUp, timeline); }
 
     /** 檢查用：每個敵方角色顯示的抗性文字。 */
     public List<String> enemyResistanceTexts() {

@@ -1,0 +1,14 @@
+{
+  "cards": [
+    {"id": "light_slash", "name": "輕斬", "cost": 1, "iconPath": "cards/light_slash.png", "dice": [{"type": "SLASH", "min": 2, "max": 4}]},
+    {"id": "chain_slash", "name": "連斬", "cost": 2, "iconPath": "cards/chain_slash.png", "dice": [{"type": "SLASH", "min": 2, "max": 4}, {"type": "SLASH", "min": 2, "max": 4}]},
+    {"id": "bleed_stab", "name": "放血刺", "cost": 2, "iconPath": "cards/bleed_stab.png", "dice": [{"type": "PIERCE", "min": 2, "max": 5, "effects": [{"trigger": "ON_HIT", "action": "bleed", "value": 2}]}]},
+    {"id": "charge_slash", "name": "蓄力斬", "cost": 2, "iconPath": "cards/charge_slash.png", "dice": [{"type": "SLASH", "min": 3, "max": 6, "effects": [{"trigger": "ON_CLASH_WIN", "action": "strength", "value": 1}]}]},
+    {"id": "guard_block", "name": "格擋", "cost": 1, "iconPath": "cards/guard_block.png", "dice": [{"type": "GUARD", "min": 3, "max": 6}]},
+    {"id": "breath_stance", "name": "調息架勢", "cost": 1, "iconPath": "cards/breath_stance.png", "effects": [{"trigger": "ON_USE", "action": "restore_cost", "value": 1}], "dice": [{"type": "GUARD", "min": 2, "max": 5}]},
+    {"id": "heavy_strike", "name": "重擊", "cost": 2, "iconPath": "cards/heavy_strike.png", "dice": [{"type": "BLUNT", "min": 3, "max": 7}]},
+    {"id": "puppet_swing", "name": "木偶揮擊", "cost": 1, "enemyOnly": true, "iconPath": "cards/puppet_swing.png", "dice": [{"type": "SLASH", "min": 2, "max": 5}]},
+    {"id": "puppet_smash", "name": "木偶重砸", "cost": 2, "enemyOnly": true, "iconPath": "cards/puppet_smash.png", "dice": [{"type": "BLUNT", "min": 3, "max": 6}]},
+    {"id": "puppet_combo", "name": "木偶連擊", "cost": 2, "enemyOnly": true, "iconPath": "cards/puppet_combo.png", "dice": [{"type": "BLUNT", "min": 1, "max": 3}, {"type": "BLUNT", "min": 1, "max": 3}]}
+  ]
+}
